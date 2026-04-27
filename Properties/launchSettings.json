@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "hubw_locker (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "hubw_locker (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}

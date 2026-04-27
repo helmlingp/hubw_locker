@@ -1,0 +1,40 @@
+﻿{
+  "LocalSettingsOptions": {
+    "LogoFile": "logo.png",
+    "RegistryKey": "HKEY_LOCAL_MACHINE\\Software\\MyApp"
+  },
+  "OutOfComplianceOptions": {
+    "Title": "Out of Compliance",
+    "Subtitle": "You have deferred {Deferred} times and have {DeferDaysLeft} day(s) left.\nYou may defer the remediation for up to {DeferMaxDays} days.",
+    "Description": "Please remediate the issues to regain full functionality. ",
+    "DeferButtonText": "Defer",
+    "RemediateButtonText": "Remediate",
+    "DeferDays": [1,3,5],
+    "DeferMaxDays": 7,
+    "RemediationTasks": [
+      { "Name": "Check network connectivity", "Executable": "ping", "Argument": "localhost" },
+      { "Name": "Validate compliance policy", "Executable": "powershell", "Argument": "-ExecutionPolicy Bypass -File .\\Scripts\\ValidateCompliance.ps1" },
+      { "Name": "Apply required remediation", "Executable": "powershell", "Argument": "-ExecutionPolicy Bypass -File .\\Scripts\\Remediate.ps1" }
+    ]
+  },
+  "DeferralLimitOptions": {
+    "Title": "Out of Compliance",
+    "Subtitle": "You are past the maximum deferral date of {deferExpired}.\n\nYou must update your device immediately.",
+    "Description": "You must update your device immediately"
+  },
+  "FreezeOptions": {
+    "Title": "Lockdown",
+    "Subtitle": "Device Lockdown Mode Enabled",
+    "Description": "Your device is currently in lockdown mode. Please contact your administrator for more information.",
+    "UnlockSeed": "7OMGS801VGjCMJNuscReWE5i",
+    "UnlockButtonText": "Unlock Code"
+  },
+  "OfflineOptions": {
+    "Title": "Offline",
+    "Subtitle": "Your device is currently offline.",
+    "Description": "Please connect to the internet and disconnect any VPNs to continue using your device.",
+    "OfflineMaxDays": 14,
+    "OfflineButtonText": "Remediate",
+    "DisconnectVpnButtonText": "Disconnect VPN"
+  }
+}

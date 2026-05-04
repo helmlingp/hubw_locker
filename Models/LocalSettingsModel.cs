@@ -7,6 +7,7 @@ public class LocalSettingsModel
     public DeferralLimitOptions DeferralLimitOptions { get; set; } = new();
     public FreezeOptions FreezeOptions { get; set; } = new();
     public OfflineOptions OfflineOptions { get; set; } = new();
+    public PolicyOptions PolicyOptions { get; set; } = new();
 }
 
 public class LocalSettingsOptions
@@ -30,9 +31,28 @@ public class OutOfComplianceOptions
 
 public class RemediationTaskConfig
 {
+    /// <summary>Display name (used when Label is absent).</summary>
     public string Name { get; set; } = string.Empty;
+
+    /// <summary>Display name from compliance-policy.json workflows. Falls back to Name.</summary>
+    public string Label { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Workflow action type: HubSync | RestartService | RunPowerShell | OpenUrl | RunExecutable.
+    /// When empty, falls back to legacy Executable/Argument execution.
+    /// </summary>
+    public string Action { get; set; } = string.Empty;
+
+    /// <summary>Legacy: path to executable. Used when Action is empty or RunExecutable.</summary>
     public string Executable { get; set; } = string.Empty;
+
+    /// <summary>Service name, script path, URL, or command argument depending on Action.</summary>
     public string Argument { get; set; } = string.Empty;
+
+    /// <summary>Confirmation prompt shown before execution. Empty = no confirmation required.</summary>
+    public string Confirm { get; set; } = string.Empty;
+
+    public string DisplayName => !string.IsNullOrWhiteSpace(Label) ? Label : Name;
 }
 
 public class FreezeOptions
@@ -59,4 +79,14 @@ public class OfflineOptions
     public string Subtitle { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public int OfflineMaxDays { get; set; } = 14;
+}
+
+public class PolicyOptions
+{
+    /// <summary>
+    /// Base64-encoded DER SubjectPublicKeyInfo for ECDSA-P256 signature verification.
+    /// Generate with: openssl ec -in policy-key.pem -pubout -outform DER | base64 -w0
+    /// Leave empty to reject all signed compliance-policy.json files.
+    /// </summary>
+    public string PublicKey { get; set; } = string.Empty;
 }

@@ -1,7 +1,10 @@
-﻿{
+{
   "LocalSettingsOptions": {
     "LogoFile": "logo.png",
     "RegistryKey": "HKEY_LOCAL_MACHINE\\Software\\MyApp"
+  },
+  "PolicyOptions": {
+    "PublicKey": ""
   },
   "OutOfComplianceOptions": {
     "Title": "Out of Compliance",
@@ -9,12 +12,28 @@
     "Description": "Please remediate the issues to regain full functionality. ",
     "DeferButtonText": "Defer",
     "RemediateButtonText": "Remediate",
-    "DeferDays": [1,3,5],
+    "DeferDays": [1, 3, 5],
     "DeferMaxDays": 7,
     "RemediationTasks": [
-      { "Name": "Check network connectivity", "Executable": "ping", "Argument": "localhost" },
-      { "Name": "Validate compliance policy", "Executable": "powershell", "Argument": "-ExecutionPolicy Bypass -File .\\Scripts\\ValidateCompliance.ps1" },
-      { "Name": "Apply required remediation", "Executable": "powershell", "Argument": "-ExecutionPolicy Bypass -File .\\Scripts\\Remediate.ps1" }
+      {
+        "Label": "Check network connectivity",
+        "Action": "RunExecutable",
+        "Executable": "ping",
+        "Argument": "localhost",
+        "Confirm": ""
+      },
+      {
+        "Label": "Validate compliance policy",
+        "Action": "RunPowerShell",
+        "Argument": "C:\\ProgramData\\GenCorp\\Compliance\\ValidateCompliance.ps1",
+        "Confirm": "Run the compliance validation script?"
+      },
+      {
+        "Label": "Apply required remediation",
+        "Action": "RunPowerShell",
+        "Argument": "C:\\ProgramData\\GenCorp\\Compliance\\Remediate.ps1",
+        "Confirm": "Run the signed remediation script?"
+      }
     ]
   },
   "DeferralLimitOptions": {
@@ -27,13 +46,13 @@
     "Subtitle": "Device Lockdown Mode Enabled",
     "Description": "Your device is currently in lockdown mode. Please contact your administrator for more information.",
     "UnlockSeed": "7OMGS801VGjCMJNuscReWE5i",
-    "UnlockButtonText": "Unlock Code"
+    "UnlockButtonText": "Unlock"
   },
   "OfflineOptions": {
     "Title": "Offline",
     "Subtitle": "Your device is currently offline.",
     "Description": "Please connect to the internet and disconnect any VPNs to continue using your device.",
-    "OfflineMaxDays": 14,
+    "OfflineMaxDays": 7,
     "OfflineButtonText": "Remediate",
     "DisconnectVpnButtonText": "Disconnect VPN"
   }

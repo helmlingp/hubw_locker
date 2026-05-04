@@ -60,9 +60,13 @@ public class FreezeOptions
     public string Title { get; set; } = string.Empty;
     public string Subtitle { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
-    
+    public string UnlockButtonText { get; set; } = string.Empty;
+
+    /// <summary>Cert store friendly name for the master secret. Default: hubw_locker_compliance.</summary>
+    public string CertFriendlyName { get; set; } = string.Empty;
+
+    /// <summary>Fallback master secret when no cert is available.</summary>
     public string UnlockSeed { get; set; } = string.Empty;
-    public string UnlockButton { get; set; } = string.Empty;
 }
 
 public class DeferralLimitOptions

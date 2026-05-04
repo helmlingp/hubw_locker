@@ -48,12 +48,37 @@
                 MaxWidth="500"
                 HorizontalAlignment="Left"/>
 
+            <!-- Device code for service desk -->
+            <Border
+                Margin="0,16,0,0"
+                Padding="12,10"
+                Background="#FFF5F5"
+                BorderBrush="#d70000"
+                BorderThickness="1"
+                CornerRadius="6"
+                HorizontalAlignment="Left">
+                <StackPanel Spacing="2">
+                    <TextBlock
+                        Text="Give this code to service desk:"
+                        Style="{StaticResource P1Style}"
+                        Opacity="0.6"/>
+                    <TextBlock
+                        Text="{x:Bind ViewModel.DeviceCode, Mode=OneWay}"
+                        Style="{StaticResource H2Style}"
+                        IsTextSelectionEnabled="True"/>
+                    <TextBlock
+                        Text="{x:Bind ViewModel.TimeRemaining, Mode=OneWay}"
+                        Style="{StaticResource P1Style}"
+                        Opacity="0.5"/>
+                </StackPanel>
+            </Border>
+
             <TextBox
                 x:Name="UnlockCodeTextBox"
                 PlaceholderText="Enter unlock code"
                 Width="300"
                 HorizontalAlignment="Left"
-                Margin="0,20,0,0"
+                Margin="0,16,0,0"
                 KeyDown="UnlockCodeTextBox_KeyDown"/>
 
             <TextBox

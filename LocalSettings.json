@@ -45,6 +45,7 @@
     "Title": "Lockdown",
     "Subtitle": "Device Lockdown Mode Enabled",
     "Description": "Your device is currently in lockdown mode. Please contact your administrator for more information.",
+    "CertFriendlyName": "hubw_locker_compliance",
     "UnlockSeed": "7OMGS801VGjCMJNuscReWE5i",
     "UnlockButtonText": "Unlock"
   },

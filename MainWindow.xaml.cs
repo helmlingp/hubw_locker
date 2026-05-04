@@ -1,6 +1,5 @@
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
-using Microsoft.VisualBasic;
 using Microsoft.Extensions.Configuration;
 using WinUIEx;
 using hubw_locker.Services;
@@ -22,9 +21,6 @@ namespace hubw_locker
             this.IsShownInSwitchers = false;
             this.ExtendsContentIntoTitleBar = true;
 
-            // Initialize the registry service to check for command line arguments related to freeze mode or offline mode
-            var registryService = new RegistryService();
-
             // Check command line arguments for freeze mode or offline mode
             var args = Environment.GetCommandLineArgs();
             isFreezeMode = args.Any(arg => string.Equals(arg, "--freeze", StringComparison.OrdinalIgnoreCase));
@@ -40,25 +36,20 @@ namespace hubw_locker
             }
             else if (isOfflineMode)
             {
-                var offlineModeEnabledValue = registryService.GetRegistryKey("OfflineModeEnabled");
-                var isOfflineModeEnabled = string.Equals(offlineModeEnabledValue, "1", StringComparison.Ordinal) ||
-                                           string.Equals(offlineModeEnabledValue, "true", StringComparison.OrdinalIgnoreCase);
-                if (!isOfflineModeEnabled)
+                IConfiguration config = ConfigurationService.BuildConfiguration();
+                var offlineMaxDays = config.GetValue("OfflineOptions:OfflineMaxDays", 14);
+                if (!AirWatchService.IsOffline(offlineMaxDays))
                 {
                     Environment.Exit(0);
                     return;
                 }
-                else if (isOfflineModeEnabled)
-                {
-                    RootFrame.Navigate(typeof(hubw_locker.Views.OfflinePage));
-                }
+                RootFrame.Navigate(typeof(hubw_locker.Views.OfflinePage));
             }
             else if (isEnableOfflineMode)
             {
                 IConfiguration config = ConfigurationService.BuildConfiguration();
                 var offlineMaxDays = config.GetValue("OfflineOptions:OfflineMaxDays", 14);
                 ScheduledTaskService.EnsureOfflineIntervalTask(offlineMaxDays);
-                registryService.SetRegistryKey("OfflineModeEnabled", "1");
                 Application.Current.Exit();
                 return;
             }

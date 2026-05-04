@@ -85,7 +85,7 @@
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Grid.Column="0" Style="{StaticResource P1Style}" Text="{x:Bind Name}"/>
+                                        <TextBlock Grid.Column="0" Style="{StaticResource P1Style}" Text="{x:Bind DisplayName}"/>
                                         <TextBlock Grid.Column="1" Style="{StaticResource P1Style}" Text="{x:Bind Status, Mode=OneWay}"/>
                                     </Grid>
                                 </DataTemplate>

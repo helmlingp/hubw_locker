@@ -9,7 +9,7 @@ namespace hubw_locker.Services;
 public static class ScheduledTaskService
 {
     private const string TaskName = "hubw_locker - 24h Launch";
-    private const string FreezeStartupTaskName = "hubw_locker - Freeze Startup";
+    private const string LockStartupTaskName = "hubw_locker - Lock Startup";
     private const string OfflineIntervalTaskName = "hubw_locker - Offline Interval";
     private const string TaskAuthor = "hubw_locker";
     private const string TaskDescription = "Ensures hubw_locker is launched at least once every 24 hours.";
@@ -33,32 +33,32 @@ public static class ScheduledTaskService
         }
     }
 
-    public static void EnsureFreezeStartupTask()
+    public static void EnsureLockStartupTask()
     {
         try
         {
-            if (TaskExists(FreezeStartupTaskName))
+            if (TaskExists(LockStartupTaskName))
             {
                 return;
             }
 
-            CreateFreezeStartupTask();
+            CreateLockStartupTask();
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"Error ensuring freeze startup task: {ex.Message}");
+            Debug.WriteLine($"Error ensuring lock startup task: {ex.Message}");
         }
     }
 
-    public static void RemoveFreezeStartupTask()
+    public static void RemoveLockStartupTask()
     {
         try
         {
-            DeleteTask(FreezeStartupTaskName);
+            DeleteTask(LockStartupTaskName);
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"Error removing freeze startup task: {ex.Message}");
+            Debug.WriteLine($"Error removing lock startup task: {ex.Message}");
         }
     }
 
@@ -73,7 +73,7 @@ public static class ScheduledTaskService
             // Create/update this task each time to ensure interval stays aligned with config.
             CreateTask(
                 taskname: OfflineIntervalTaskName,
-                taskargs: "",
+                taskargs: "--offline",
                 repeatint: (short)cappedRepeatHours,
                 runNow: false);
         }
@@ -165,7 +165,7 @@ public static class ScheduledTaskService
         }
     }
 
-    private static void CreateFreezeStartupTask()
+    private static void CreateLockStartupTask()
     {
         string filePath = exePath;
         if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
@@ -184,19 +184,19 @@ public static class ScheduledTaskService
 
         //Task parameters
         td.RegistrationInfo.Author = TaskAuthor;
-        td.RegistrationInfo.Description = "Launch hubw_locker in freeze mode at startup and logon.";
+        td.RegistrationInfo.Description = "Launch hubw_locker in lock mode at startup and logon.";
 
         td.Triggers.Add(new BootTrigger());
         td.Triggers.Add(new LogonTrigger { UserId = currentUser });
 
-        td.Actions.Add(new ExecAction(filePath, "--freeze", null));
+        td.Actions.Add(new ExecAction(filePath, "--lock", null));
 
         td.Principal.UserId = currentUser;
         td.Principal.LogonType = TaskLogonType.InteractiveToken;
         td.Principal.RunLevel = TaskRunLevel.Highest;
 
         ts.RootFolder.RegisterTaskDefinition(
-            path: FreezeStartupTaskName,
+            path: LockStartupTaskName,
             definition: td,
             createType: TaskCreation.CreateOrUpdate,
             userId: currentUser,

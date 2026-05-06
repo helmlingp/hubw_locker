@@ -9,17 +9,25 @@ namespace hubw_locker.Services;
 /// <summary>
 /// Loads the master secret used to derive per-device TOTP seeds.
 ///
-/// Priority order:
-///   1. Certificate in LocalMachine\My or CurrentUser\My store matching the configured
-///      friendly name (default: "hubw_locker_compliance"). Private key bytes are used
-///      when exportable; falls back to raw DER cert bytes otherwise.
-///   2. PEM file named "{friendlyName}.pem" in the app directory or current directory.
-///      Supports RSA/ECDSA private key PEMs and certificate PEMs.
-///   3. FreezeOptions:UnlockSeed from LocalSettings.json as UTF-8 bytes.
+/// The master secret is always the raw DER bytes of the compliance certificate
+/// (cert.RawData — the public certificate). This means:
+///   - Devices only need the PUBLIC certificate installed (no private key).
+///   - The admin workstation uses the same public cert bytes (from a cert PEM
+///     file or from a cert store) to derive identical per-device TOTP seeds.
+///   - Per-device seeds are unique: seed = HMAC-SHA256(cert.RawData, serial).
+///     A code generated for serial A cannot unlock serial B.
 ///
-/// The same secret must be available on the admin workstation (same cert installed,
-/// same PEM file present, or same UnlockSeed in config) so the --admin CLI can
-/// derive the identical per-device seed from a device serial number.
+/// Priority order:
+///   1. Certificate in LocalMachine\My or CurrentUser\My store matching the
+///      configured friendly name (default: "hubw_locker_compliance").
+///      Always uses cert.RawData — private key is never required or used.
+///   2. Certificate PEM file named "{friendlyName}.pem" in the app directory
+///      or current directory.
+///   3. LockOptions:UnlockSeed from LocalSettings.json as UTF-8 bytes.
+///
+/// In production: deploy the PUBLIC certificate to devices via UEM/MDM.
+/// Only the admin workstation (service desk) needs the full cert with private
+/// key, but even there only cert.RawData is used as the TOTP master secret.
 /// </summary>
 public static class MasterSecretService
 {
@@ -64,15 +72,8 @@ public static class MasterSecretService
 
                 if (cert is null) continue;
 
-                // Prefer private key bytes — harder to extract than the public cert DER
-                if (cert.HasPrivateKey)
-                {
-                    var keyBytes = TryExportPrivateKey(cert);
-                    if (keyBytes is not null) return keyBytes;
-                }
-
-                // Fallback: raw DER of the cert (public, but consistent across all
-                // devices that received the same UEM-deployed cert)
+                // Always use the raw DER bytes of the public certificate.
+                // Devices only need the public cert — no private key required.
                 return cert.RawData;
             }
             catch (Exception ex)
@@ -103,23 +104,16 @@ public static class MasterSecretService
             {
                 var pem = File.ReadAllText(path);
 
-                // RSA private key
-                try { var rsa = RSA.Create(); rsa.ImportFromPem(pem); return rsa.ExportRSAPrivateKey(); }
-                catch { /* not RSA private key */ }
-
-                // ECDSA private key
-                try { var ec = ECDsa.Create(); ec.ImportFromPem(pem); return ec.ExportECPrivateKey(); }
-                catch { /* not ECDSA private key */ }
-
-                // Certificate (use raw DER bytes)
+                // Certificate PEM — use raw DER bytes as master secret
                 try
                 {
                     using var cert = X509Certificate2.CreateFromPem(pem);
+                    Debug.WriteLine($"MasterSecretService: loaded cert from PEM {path}.");
                     return cert.RawData;
                 }
                 catch { /* not a cert PEM */ }
 
-                Debug.WriteLine($"MasterSecretService: PEM at {path} is not a recognised key or cert format.");
+                Debug.WriteLine($"MasterSecretService: PEM at {path} is not a recognised certificate PEM.");
             }
             catch (Exception ex)
             {
@@ -132,33 +126,14 @@ public static class MasterSecretService
     private static byte[] LoadFromUnlockSeed()
     {
         IConfiguration config = ConfigurationService.BuildConfiguration();
-        var seed = config["FreezeOptions:UnlockSeed"] ?? string.Empty;
+        var seed = config["LockOptions:UnlockSeed"] ?? string.Empty;
         return Encoding.UTF8.GetBytes(seed);
-    }
-
-    private static byte[]? TryExportPrivateKey(X509Certificate2 cert)
-    {
-        try
-        {
-            using var rsa = cert.GetRSAPrivateKey();
-            if (rsa is not null) return rsa.ExportRSAPrivateKey();
-        }
-        catch { /* key not exportable */ }
-
-        try
-        {
-            using var ec = cert.GetECDsaPrivateKey();
-            if (ec is not null) return ec.ExportECPrivateKey();
-        }
-        catch { /* key not exportable */ }
-
-        return null;
     }
 
     private static string GetConfiguredFriendlyName()
     {
         IConfiguration config = ConfigurationService.BuildConfiguration();
-        var name = config["FreezeOptions:CertFriendlyName"];
+        var name = config["LockOptions:CertFriendlyName"];
         return string.IsNullOrWhiteSpace(name) ? DefaultFriendlyName : name.Trim();
     }
 }

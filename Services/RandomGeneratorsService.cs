@@ -29,18 +29,25 @@ public static class RandomGenerators
 
     public static string RandomPassword(int length)
     {
-        var tokenBuffer = new byte[length];
-        RandomNumberGenerator.Fill(tokenBuffer);
-        return Convert.ToBase64String(tokenBuffer).Remove(length);
+        return GeneratePassword(length);
     }
 
     public static string CreateRandomPassword(int length)
     {
+        return GeneratePassword(length);
+    }
+
+    private static string GeneratePassword(int length)
+    {
+        if (length <= 0)
+            return string.Empty;
+
         var characters = new char[length];
 
         for (var index = 0; index < length; index++)
         {
-            characters[index] = PasswordCharacters[Random.Shared.Next(0, PasswordCharacters.Length)];
+            var charIndex = RandomNumberGenerator.GetInt32(0, PasswordCharacters.Length);
+            characters[index] = PasswordCharacters[charIndex];
         }
 
         return new string(characters);

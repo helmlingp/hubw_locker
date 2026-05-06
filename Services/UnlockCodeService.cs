@@ -17,8 +17,6 @@ public static class UnlockCodeService
     private const string AttemptWindowKey = "UnlockAttemptWindowStart";
     private const int MaxAttemptsPerWindow = 10;
 
-    private static readonly RegistryService Registry = new();
-
     public static bool IsValidUnlockCode(string? enteredCode)
     {
         if (string.IsNullOrWhiteSpace(enteredCode))
@@ -62,23 +60,23 @@ public static class UnlockCodeService
         if ((now - windowStart).TotalSeconds >= TotpService.TimeStepSeconds)
         {
             count = 0;
-            Registry.SetRegistryKey(AttemptWindowKey, now.ToString("O"));
+            RegistryService.WriteValue(AttemptWindowKey, now.ToString("O"));
         }
 
-        Registry.SetRegistryKey(AttemptCountKey, (count + 1).ToString());
+        RegistryService.WriteValue(AttemptCountKey, (count + 1).ToString());
         Debug.WriteLine($"UnlockCodeService: failed attempt {count + 1}/{MaxAttemptsPerWindow}");
     }
 
     private static void ResetAttemptState()
     {
-        Registry.SetRegistryKey(AttemptCountKey, "0");
-        Registry.SetRegistryKey(AttemptWindowKey, DateTimeOffset.UtcNow.ToString("O"));
+        RegistryService.WriteValue(AttemptCountKey, "0");
+        RegistryService.WriteValue(AttemptWindowKey, DateTimeOffset.UtcNow.ToString("O"));
     }
 
     private static (int count, DateTimeOffset windowStart) GetAttemptState()
     {
-        var countStr = Registry.GetRegistryKey(AttemptCountKey);
-        var windowStr = Registry.GetRegistryKey(AttemptWindowKey);
+        var countStr = RegistryService.ReadValue(RegistryService.AppKeyPath, AttemptCountKey);
+        var windowStr = RegistryService.ReadValue(RegistryService.AppKeyPath, AttemptWindowKey);
 
         var count = int.TryParse(countStr, out var c) ? c : 0;
         var windowStart = DateTimeOffset.TryParse(windowStr, out var ws) ? ws : DateTimeOffset.MinValue;

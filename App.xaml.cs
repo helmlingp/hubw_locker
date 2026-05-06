@@ -45,15 +45,15 @@ namespace hubw_locker
                 string? serial = null;
                 if (adminIdx + 1 < args.Length)
                 {
-                    var next = args[adminIdx + 1];
-                    if (next.Equals("--serial", StringComparison.OrdinalIgnoreCase))
+                    var nextArg = args[adminIdx + 1];
+                    if (nextArg.Equals("--serial", StringComparison.OrdinalIgnoreCase))
                     {
                         if (adminIdx + 2 < args.Length)
                             serial = args[adminIdx + 2];
                     }
-                    else if (!next.StartsWith("--"))
+                    else if (!nextArg.StartsWith("--"))
                     {
-                        serial = next;
+                        serial = nextArg;
                     }
                 }
 
@@ -61,7 +61,8 @@ namespace hubw_locker
                 {
                     Console.WriteLine("Usage: hubw_locker.exe --admin <device-serial>");
                     Console.WriteLine();
-                    Console.WriteLine("  <device-serial>  The serial number shown on the frozen device screen.");
+                    Console.WriteLine("  <device-serial>  The BIOS serial number shown on the locked device screen.");
+                    Console.WriteLine("                   Equivalent to: (Get-CimInstance -ClassName Win32_BIOS).SerialNumber");
                     Console.WriteLine();
                     Console.ReadKey();
                     Application.Current.Exit();
@@ -70,6 +71,18 @@ namespace hubw_locker
 
                 var master = MasterSecretService.Load();
                 var seed = DeviceSeedService.Derive(master, serial);
+
+                Console.WriteLine();
+                if (!AdminPinService.PromptAndVerify())
+                {
+                    Console.ForegroundColor = ConsoleColor.Red;
+                    Console.WriteLine();
+                    Console.WriteLine("  Access denied. Too many incorrect PIN attempts.");
+                    Console.ResetColor();
+                    Console.ReadKey();
+                    Application.Current.Exit();
+                    return;
+                }
 
                 var now = DateTimeOffset.UtcNow;
                 var stepSec = TotpService.TimeStepSeconds;
@@ -83,6 +96,12 @@ namespace hubw_locker
                 var previous = TotpService.Compute(seed, now.AddSeconds(-stepSec));
                 var next = TotpService.Compute(seed, now.AddSeconds(stepSec));
 
+                Console.WriteLine();
+                Console.ForegroundColor = ConsoleColor.Yellow;
+                Console.WriteLine($"  *** VERIFY DEVICE SERIAL: {serial} ***");
+                Console.WriteLine($"  Confirm the serial number on the locked device screen matches");
+                Console.WriteLine($"  the serial above before providing the unlock code.");
+                Console.ResetColor();
                 Console.WriteLine();
                 Console.WriteLine($"  Device serial : {serial}");
                 Console.WriteLine($"  UTC time      : {now:yyyy-MM-dd HH:mm:ss} UTC");

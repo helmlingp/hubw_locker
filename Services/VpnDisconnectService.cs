@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.ServiceProcess;
+using hubw_locker.Models;
+using Microsoft.Extensions.Configuration;
 
 namespace hubw_locker.Services;
 
@@ -7,99 +9,73 @@ public static class VpnDisconnectService
 {
     public sealed record VpnDisconnectResult(string ClientName, bool Succeeded, string Message);
 
-    private static readonly Dictionary<string, Func<CancellationToken, Task<VpnDisconnectResult>>> Disconnectors =
-        new(StringComparer.OrdinalIgnoreCase)
-        {
-            ["Cisco AnyConnect"] = DisconnectCiscoAnyConnectAsync,
-            ["PaloAlto Global Protect"] = DisconnectGlobalProtectAsync,
-        };
+    private static List<VpnClientConfig>? _clients;
 
-    public static void RegisterVpnClient(string clientName, Func<CancellationToken, Task<VpnDisconnectResult>> disconnectClient)
+    private static List<VpnClientConfig> Clients
     {
-        if (string.IsNullOrWhiteSpace(clientName))
+        get
         {
-            throw new ArgumentException("Client name is required.", nameof(clientName));
-        }
+            if (_clients is not null)
+                return _clients;
 
-        Disconnectors[clientName] = disconnectClient ?? throw new ArgumentNullException(nameof(disconnectClient));
+            var config = ConfigurationService.BuildConfiguration();
+            _clients = config.GetSection("VpnOptions:Clients").Get<List<VpnClientConfig>>() ?? [];
+            return _clients;
+        }
+    }
+
+    /// <summary>
+    /// Registers or replaces a VPN client config at runtime (e.g. from a UEM-pushed override).
+    /// Call after BuildConfiguration to ensure the list is already initialised.
+    /// </summary>
+    public static void RegisterVpnClient(VpnClientConfig client)
+    {
+        ArgumentNullException.ThrowIfNull(client);
+        Clients.RemoveAll(c => string.Equals(c.Name, client.Name, StringComparison.OrdinalIgnoreCase));
+        Clients.Add(client);
     }
 
     public static async Task<IReadOnlyList<VpnDisconnectResult>> DisconnectAllKnownClientsAsync(CancellationToken cancellationToken = default)
     {
-        var results = new List<VpnDisconnectResult>(Disconnectors.Count);
+        var results = new List<VpnDisconnectResult>(Clients.Count);
 
-        foreach (var disconnector in Disconnectors.Values)
+        foreach (var client in Clients)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
             try
             {
-                results.Add(await disconnector(cancellationToken));
+                results.Add(await DisconnectWithFallbackAsync(client, cancellationToken));
             }
             catch (Exception ex)
             {
-                results.Add(new VpnDisconnectResult("Unknown VPN client", false, ex.Message));
+                results.Add(new VpnDisconnectResult(client.Name, false, ex.Message));
             }
         }
 
         return results;
     }
 
-    private static Task<VpnDisconnectResult> DisconnectCiscoAnyConnectAsync(CancellationToken cancellationToken)
-    {
-        var cliCandidates = new[]
-        {
-            @"C:\Program Files (x86)\Cisco\Cisco AnyConnect Secure Mobility Client\vpncli.exe",
-            @"C:\Program Files\Cisco\Cisco AnyConnect Secure Mobility Client\vpncli.exe",
-            "vpncli.exe",
-        };
-
-        var processNames = new[] { "vpnui", "vpncli", "vpnagent", "acvpnagent" };
-        var serviceNames = new[] { "vpnagent", "acvpnagent" };
-
-        return DisconnectWithFallbackAsync("Cisco AnyConnect", cliCandidates, "disconnect", processNames, serviceNames, cancellationToken);
-    }
-
-    private static Task<VpnDisconnectResult> DisconnectGlobalProtectAsync(CancellationToken cancellationToken)
-    {
-        var cliCandidates = new[]
-        {
-            @"C:\Program Files\Palo Alto Networks\GlobalProtect\PanGPA.exe",
-            @"C:\Program Files\Palo Alto Networks\GlobalProtect\GlobalProtect.exe",
-            "PanGPA.exe",
-            "GlobalProtect.exe",
-        };
-
-        var processNames = new[] { "PanGPA", "PanGPS", "GlobalProtect", "PanGpHip" };
-        var serviceNames = new[] { "PanGPS" };
-
-        return DisconnectWithFallbackAsync("PaloAlto Global Protect", cliCandidates, "disconnect", processNames, serviceNames, cancellationToken);
-    }
-
     private static async Task<VpnDisconnectResult> DisconnectWithFallbackAsync(
-        string clientName,
-        IReadOnlyList<string> executableCandidates,
-        string arguments,
-        IReadOnlyList<string> processNames,
-        IReadOnlyList<string> serviceNames,
+        VpnClientConfig client,
         CancellationToken cancellationToken)
     {
-        var cliResult = await DisconnectByExecutableAsync(clientName, executableCandidates, arguments, cancellationToken);
+        var cliResult = await DisconnectByExecutableAsync(client.Name, client.ExecutableCandidates, client.DisconnectArgument, cancellationToken);
         if (cliResult.Succeeded)
         {
             return cliResult;
         }
 
-        var stoppedProcesses = StopProcesses(processNames);
-        var stoppedServices = StopServices(serviceNames);
+        var stoppedProcesses = StopProcesses(client.ProcessNames);
+        var stoppedServices = StopServices(client.ServiceNames);
 
         if (stoppedProcesses.Count > 0 || stoppedServices.Count > 0)
         {
             var details = $"CLI disconnect unavailable/failed. Stopped processes: {FormatList(stoppedProcesses)}; stopped services: {FormatList(stoppedServices)}.";
-            return new VpnDisconnectResult(clientName, true, details);
+            return new VpnDisconnectResult(client.Name, true, details);
         }
 
-        return new VpnDisconnectResult(clientName, false, $"Disconnect failed. CLI result: {cliResult.Message}");
+        return new VpnDisconnectResult(client.Name, false, $"Disconnect failed. CLI result: {cliResult.Message}");
     }
 
     private static async Task<VpnDisconnectResult> DisconnectByExecutableAsync(
@@ -144,21 +120,18 @@ public static class VpnDisconnectService
                 RedirectStandardError = true,
             };
 
-            using var process = Process.Start(psi);
-            if (process is null)
+            var result = await ProcessService.RunAsync(psi, cancellationToken);
+            if (!result.Started)
             {
                 return new VpnDisconnectResult(clientName, false, "Process could not be started.");
             }
 
-            await process.WaitForExitAsync(cancellationToken);
-            if (process.ExitCode == 0)
+            if (result.ExitCode == 0)
             {
                 return new VpnDisconnectResult(clientName, true, "Disconnected.");
             }
 
-            var error = await process.StandardError.ReadToEndAsync(cancellationToken);
-            var output = await process.StandardOutput.ReadToEndAsync(cancellationToken);
-            var details = string.IsNullOrWhiteSpace(error) ? output : error;
+            var details = string.IsNullOrWhiteSpace(result.StandardError) ? result.StandardOutput : result.StandardError;
             return new VpnDisconnectResult(clientName, false, string.IsNullOrWhiteSpace(details) ? "Disconnect command failed." : details.Trim());
         }
         catch (Exception ex)

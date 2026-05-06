@@ -1,76 +1,92 @@
-using System.Text;
+using System.Collections.ObjectModel;
+using System.Globalization;
+using System.Text.RegularExpressions;
+using hubw_locker.Models;
 using hubw_locker.Services;
 using Microsoft.Extensions.Configuration;
+using Microsoft.UI.Xaml;
 
 namespace hubw_locker.ViewModels
 {
     public partial class OfflineViewModel : ObservableObject
     {
+        private readonly int OfflineMaxDays;
+        private readonly string OfflineMaxDaysText;
         public string Title { get; }
         public string Subtitle { get; }
         public string Description { get; }
-        public string DisconnectVpnButtonText { get; }
+        public string RemediateButtonText { get; }
 
-        private bool isDisconnectingInProgress;
-        private string vpnDisconnectStatusMessage = string.Empty;
+        public ObservableCollection<RemediationTask> RemediationTasks { get; } = new();
+        public Visibility HasRemediationTasks => RemediationTasks.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        public bool IsDisconnectingInProgress
-        {
-            get => isDisconnectingInProgress;
-            private set
-            {
-                if (SetProperty(ref isDisconnectingInProgress, value))
-                {
-                    OnPropertyChanged(nameof(IsDisconnectButtonEnabled));
-                }
-            }
-        }
+        [ObservableProperty]
+        public partial Visibility RemediateButtonDynamicVisibility { get; set; }
 
-        public string VpnDisconnectStatusMessage
-        {
-            get => vpnDisconnectStatusMessage;
-            private set => SetProperty(ref vpnDisconnectStatusMessage, value);
-        }
+        [ObservableProperty]
+        public partial Visibility CloseButtonVisibility { get; set; }
 
-        public bool IsDisconnectButtonEnabled => !IsDisconnectingInProgress;
+        [ObservableProperty]
+        public partial int TasksCompleted { get; set; }
+
+        public int TasksTotal => RemediationTasks.Count;
 
         public OfflineViewModel()
         {
-            IConfiguration config = ConfigurationService.BuildConfiguration();
-
+            IConfiguration config = ConfigurationService.BuildConfiguration(reload: true);
+            OfflineMaxDays = config.GetValue("OfflineOptions:OfflineMaxDays", 7);
+            OfflineMaxDaysText = OfflineMaxDays.ToString(CultureInfo.InvariantCulture);
             Title = config["OfflineOptions:Title"] ?? "Offline";
-            Subtitle = config["OfflineOptions:Subtitle"] ?? string.Empty;
-            Description = config["OfflineOptions:Description"] ?? string.Empty;
-            DisconnectVpnButtonText = config["OfflineOptions:DisconnectVpnButtonText"] ?? "Disconnect VPN";
+            Subtitle = ApplyOfflineTemplateTokens(config["OfflineOptions:Subtitle"], OfflineMaxDaysText);
+            Description = ApplyOfflineTemplateTokens(config["OfflineOptions:Description"], OfflineMaxDaysText);
+
+            RemediateButtonText = config["OfflineOptions:RemediateButtonText"]
+                ?? config["OfflineOptions:OfflineButtonText"]
+                ?? config["OfflineOptions:RemediateButton"]
+                ?? "Remediate";
+
+            var tasks = config.GetSection("OfflineOptions:RemediationTasks")
+                              .Get<List<RemediationTaskConfig>>();
+            if (tasks != null)
+            {
+                foreach (var task in tasks)
+                    RemediationTasks.Add(new RemediationTask(task));
+            }
+
+            RemediateButtonDynamicVisibility = Visibility.Visible;
+            CloseButtonVisibility = Visibility.Collapsed;
         }
 
         [RelayCommand]
-        private async Task DisconnectVpn()
+        private void CloseAction()
         {
-            IsDisconnectingInProgress = true;
-            VpnDisconnectStatusMessage = string.Empty;
+            Application.Current.Exit();
+        }
 
-            try
-            {
-                var results = await VpnDisconnectService.DisconnectAllKnownClientsAsync();
-                var statusBuilder = new StringBuilder();
+        [RelayCommand]
+        private async Task RemediateAction()
+        {
+            var allDone = await RemediationWorkflowService.RunAsync(
+                RemediationTasks,
+                completed => TasksCompleted = completed,
+                logPrefix: "Remediation");
 
-                foreach (var result in results)
-                {
-                    var icon = result.Succeeded ? "✅" : "❌";
-                    statusBuilder.AppendLine($"{icon} {result.ClientName}: {result.Message}");
-                }
-
-                VpnDisconnectStatusMessage = statusBuilder.ToString().TrimEnd();
-            }
-            catch (Exception ex)
+            if (allDone)
             {
-                VpnDisconnectStatusMessage = $"Failed to disconnect VPN: {ex.Message}";
-            }
-            finally
-            {
-                IsDisconnectingInProgress = false;
+                RemediateButtonDynamicVisibility = Visibility.Collapsed;
+                CloseButtonVisibility = Visibility.Visible;
             }
         }
+
+        private static string ApplyOfflineTemplateTokens(string? template, string offlineMaxDays)
+        {
+            var text = template ?? string.Empty;
+
+            // Accepts {OfflineMaxDays}, { offlinemaxdays }, etc.
+            text = Regex.Replace(text, "\\{\\s*OfflineMaxDays\\s*\\}", offlineMaxDays, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+            return text;
+        }
+
     }
 }

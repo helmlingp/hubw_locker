@@ -58,3 +58,6 @@ bld/
 bin/
 obj/
 *.log
+
+# Test key material
+Tests/keys/

@@ -10,7 +10,7 @@ namespace hubw_locker
 {
     public partial class MainWindow : WinUIEx.WindowEx
     {
-        private bool isFreezeMode;
+        private bool isLockMode;
 
         public MainWindow()
         {
@@ -21,23 +21,23 @@ namespace hubw_locker
             this.IsShownInSwitchers = false;
             this.ExtendsContentIntoTitleBar = true;
 
-            // Check command line arguments for freeze mode or offline mode
+            // Check command line arguments for lock mode or offline mode
             var args = Environment.GetCommandLineArgs();
-            isFreezeMode = args.Any(arg => string.Equals(arg, "--freeze", StringComparison.OrdinalIgnoreCase));
+            isLockMode = args.Any(arg => string.Equals(arg, "--lock", StringComparison.OrdinalIgnoreCase));
             bool isOfflineMode = args.Any(arg => string.Equals(arg, "--offline", StringComparison.OrdinalIgnoreCase));
-            bool isEnableOfflineMode = args.Any(arg => string.Equals(arg, "--enableofflinemode", StringComparison.OrdinalIgnoreCase));
-            isFreezeMode = isFreezeMode || FreezeModeService.IsFreezeModeEnabled();
+            isLockMode = isLockMode || LockModeService.IsLockModeEnabled();
            
-            if (isFreezeMode)
+            if (isLockMode)
             {
-                FreezeModeService.EnableFreezeMode();
-                ConfigureFreezeWindowMode();
-                RootFrame.Navigate(typeof(hubw_locker.Views.FreezePage));
+                LockModeService.EnableLockMode();
+                ConfigureLockWindowMode();
+                RootFrame.Navigate(typeof(hubw_locker.Views.LockPage));
             }
             else if (isOfflineMode)
             {
                 IConfiguration config = ConfigurationService.BuildConfiguration();
                 var offlineMaxDays = config.GetValue("OfflineOptions:OfflineMaxDays", 14);
+                ScheduledTaskService.EnsureOfflineIntervalTask(offlineMaxDays);
                 if (!AirWatchService.IsOffline(offlineMaxDays))
                 {
                     Environment.Exit(0);
@@ -45,21 +45,13 @@ namespace hubw_locker
                 }
                 RootFrame.Navigate(typeof(hubw_locker.Views.OfflinePage));
             }
-            else if (isEnableOfflineMode)
-            {
-                IConfiguration config = ConfigurationService.BuildConfiguration();
-                var offlineMaxDays = config.GetValue("OfflineOptions:OfflineMaxDays", 14);
-                ScheduledTaskService.EnsureOfflineIntervalTask(offlineMaxDays);
-                Application.Current.Exit();
-                return;
-            }
             else
             {
                 RootFrame.Navigate(typeof(hubw_locker.Views.OutOfCompliancePage));
             }
         }
 
-        private void ConfigureFreezeWindowMode()
+        private void ConfigureLockWindowMode()
         {
             this.IsMinimizable = false;
             this.IsMaximizable = false;
@@ -73,7 +65,7 @@ namespace hubw_locker
 
         private void OnAppWindowClosing(AppWindow sender, AppWindowClosingEventArgs args)
         {
-            if (isFreezeMode && FreezeModeService.IsFreezeModeEnabled())
+            if (isLockMode && LockModeService.IsLockModeEnabled())
             {
                 args.Cancel = true;
             }

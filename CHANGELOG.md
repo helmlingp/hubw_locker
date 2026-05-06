@@ -1,0 +1,47 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+---
+
+## [0.2.0] - 2026-05-06
+
+### Added
+- Project documentation set:
+  - README
+  - CONTRIBUTING
+  - DEPLOYMENT
+  - CHANGELOG
+- Logo override support from `LocalSettingsOptions:LogoFile` when file exists beside `hubw_locker.exe`.
+- Shared remediation helpers/services:
+  - `RemediationWorkflowService`
+  - `RemediationTaskStatus`
+  - `ProcessService`
+
+### Changed
+- Lock page layout updated:
+  - centered and enlarged animated visual
+  - text moved below animation and centered
+  - larger lock text styling
+  - device code section centered and simplified
+  - unlock input/button centered
+- Lock page text now explicitly sourced from `LockOptions` in `LocalSettings.json`.
+- Token replacement made robust (case/spacing tolerant):
+  - Out-of-compliance: `{DeferMaxDays}`, `{Deferred}`, `{DeferDaysLeft}`
+  - Offline: `{OfflineMaxDays}`
+- Configuration and policy handling simplified to focus on unsigned `compliance_policy.json` and `policy.json` layers.
+
+### Removed
+- Signed `compliance-policy.json` loading path.
+- `PolicySignatureService` active usage.
+- Legacy alternate policy source/model active usage.
+
+## [0.1.1] - Previous
+
+### Notes
+- Initial documented baseline before the 0.2.0 documentation and refactor pass.

@@ -1,0 +1,100 @@
+﻿{
+  "LocalSettingsOptions": {
+    "LogoFile": "logo.png",
+    "RegistryKey": "HKEY_LOCAL_MACHINE\\Software\\MyApp"
+  },
+  "AdminOptions": {
+    "PinHash": "REPLACE_WITH_SHA256_PIN_HASH"
+  },
+  "PolicyOptions": {
+    "PublicKey": ""
+  },
+  "OutOfComplianceOptions": {
+    "Title": "Out of Compliance",
+    "Subtitle": "Your device is non-compliant. Please remediate the issues to regain full functionality.",
+    "Description": "You may defer the remediation for up to {DeferMaxDays} days.\nIf you choose to defer, please make sure to remediate the issues before the deferral period expires.\nYou have deferred {Deferred} times and have {DeferDaysLeft} day(s) left.",
+    "DeferButtonText": "Defer",
+    "RemediateButtonText": "Remediate",
+    "DeferDays": [1, 3, 5],
+    "DeferMaxDays": 7,
+    "RemediationTasks": [
+      {
+        "Label": "Run Windows Update",
+        "Action": "RunWindowsUpdate"
+      },
+      {
+        "Label": "Open Intelligent Hub",
+        "Action": "OpenHubW"
+      },
+      {
+        "Label": "Open Support Portal",
+        "Action": "OpenUrl",
+        "Argument": "https://support.example.com"
+      }
+    ]
+  },
+  "DeferralLimitOptions": {
+    "Title": "Out of Compliance",
+    "Subtitle": "You are past the maximum deferral date of {deferExpired}.",
+    "Description": "You must update your device immediately"
+  },
+  "LockOptions": {
+    "Title": "Device Lockdown Mode Enabled",
+    "Subtitle": "Your device is currently in lockdown mode",
+    "Description": "Please contact your Service Desk for more information.",
+    "CertFriendlyName": "REPLACE_WITH_CERT_FRIENDLY_NAME",
+    "UnlockSeed": "REPLACE_WITH_FALLBACK_UNLOCK_SEED",
+    "UnlockButtonText": "Unlock"
+  },
+  "OfflineOptions": {
+    "Title": "Offline",
+    "Subtitle": "Your device has not connected to corporate systems for {OfflineMaxDays} day(s).",
+    "Description": "Please disconnect any VPNs and connect to the internet to continue using your device.",
+    "OfflineMaxDays": 7,
+    "OfflineButtonText": "Remediate",
+    "DisconnectVpnButtonText": "Disconnect VPN",
+    "RemediationTasks": [
+      {
+        "Label": "Disconnect VPN",
+        "Action": "DisconnectVPN"
+      },
+      {
+        "Label": "Test network connectivity",
+        "Action": "TestNetwork",
+        "Argument": "example.com,microsoft.com,dsXXX.awmdm.com"
+      },
+      {
+        "Label": "Restart device",
+        "Action": "RestartDevice",
+        "Confirm": "This will restart your device in 30 seconds. Are you sure?"
+      }
+    ]
+  },
+  "VpnOptions": {
+    "Clients": [
+      {
+        "Name": "Cisco AnyConnect",
+        "ExecutableCandidates": [
+          "C:\\Program Files (x86)\\Cisco\\Cisco AnyConnect Secure Mobility Client\\vpncli.exe",
+          "C:\\Program Files\\Cisco\\Cisco AnyConnect Secure Mobility Client\\vpncli.exe",
+          "vpncli.exe"
+        ],
+        "DisconnectArgument": "disconnect",
+        "ProcessNames": [ "vpnui", "vpncli", "vpnagent", "acvpnagent" ],
+        "ServiceNames": [ "vpnagent", "acvpnagent" ]
+      },
+      {
+        "Name": "PaloAlto Global Protect",
+        "ExecutableCandidates": [
+          "C:\\Program Files\\Palo Alto Networks\\GlobalProtect\\PanGPA.exe",
+          "C:\\Program Files\\Palo Alto Networks\\GlobalProtect\\GlobalProtect.exe",
+          "PanGPA.exe",
+          "GlobalProtect.exe"
+        ],
+        "DisconnectArgument": "disconnect",
+        "ProcessNames": [ "PanGPA", "PanGPS", "GlobalProtect", "PanGpHip" ],
+        "ServiceNames": [ "PanGPS" ]
+      }
+    ]
+  }
+}

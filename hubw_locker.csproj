@@ -9,12 +9,15 @@
         <UseWinUI>true</UseWinUI>
         <EnableMsixTooling>true</EnableMsixTooling>
         <WindowsPackageType>None</WindowsPackageType>
+        <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
         <!-- <WindowsSdkPackageVersion>10.0.19041.38</WindowsSdkPackageVersion> -->
 
         <!-- Project Options -->
         <Nullable>enable</Nullable>
         <LangVersion>latest</LangVersion>
         <ImplicitUsings>enable</ImplicitUsings>
+        <!-- CS0612: 'Icon' is obsolete — fired by WinUI-generated XamlTypeInfo.g.cs, not user code -->
+        <NoWarn>$(NoWarn);CS0612</NoWarn>
         <RootNamespace>hubw_locker</RootNamespace>
 
         <!-- App Options -->
@@ -32,38 +35,35 @@
         <Copyright>@helmlingp</Copyright>
         <PackageIcon>logo.ico</PackageIcon>
         <ApplicationIcon>logo.ico</ApplicationIcon>
-        <Version>0.1.1</Version>
-        <AssemblyVersion>0.1.1</AssemblyVersion>
-        <FileVersion>0.1.1</FileVersion>
+        <Version>0.2.0</Version>
+        <FileVersion>0.2.0</FileVersion>
     </PropertyGroup>
 
     <ItemGroup>
-<!--         <Content Include="Assets\SplashScreen.scale-200.png" />
-        <Content Include="Assets\LockScreenLogo.scale-200.png" />
-        <Content Include="Assets\Square150x150Logo.scale-200.png" />
-        <Content Include="Assets\Square44x44Logo.scale-200.png" />
-        <Content Include="Assets\Square44x44Logo.targetsize-24_altform-unplated.png" />
-        <Content Include="Assets\StoreLogo.png" />
-        <Content Include="Assets\Wide310x150Logo.scale-200.png" /> -->
+        <Compile Remove=".claude\**\*" />
+        <None Remove=".claude\**\*" />
+        <Page Remove=".claude\**\*" />
+        <EmbeddedResource Remove=".claude\**\*" />
+
         <None Update="LocalSettings.json">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
         </None>
-<!--         <None Update="logo.png">
-            <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-        </None>
-        <Content Include="Assets\glass.json">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </Content>
-        <Content Include="Assets\footer.json">
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-        </Content> -->
+
         <None Remove="hubw_locker.slnx" />
+
+        <Page Update="Styles\AppStyles.xaml">
+            <SubType>Designer</SubType>
+        </Page>
+        <Page Update="Styles\AppStyles.xaml">
+            <SubType>Designer</SubType>
+        </Page>
     </ItemGroup>
 
     <ItemGroup>
         <PackageReference Include="CommunityToolkit.WinUI.Lottie" Version="8.2.250604" />
         <PackageReference Include="Microsoft.Graphics.Win2D" Version="1.*" />
-        <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.*" />
+        <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.*" />
+        <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="1.8.*" />
         <PackageReference Include="Microsoft.Web.WebView2" Version="1.*" />
         <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.*" />
         
@@ -73,7 +73,8 @@
         
         <Manifest Include="$(ApplicationManifest)" />
         <PackageReference Include="CommunityToolkit.Mvvm" Version="8.*" />
-        <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="1.8.260224000" />
+        <PackageReference Include="System.Management" Version="10.0.7" />
+        
         <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.0" />
         <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.0" />
         <PackageReference Include="TaskScheduler" Version="2.12.2" />

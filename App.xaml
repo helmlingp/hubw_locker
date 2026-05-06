@@ -11,62 +11,8 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+                <ResourceDictionary Source="ms-appx:///Styles/AppStyles.xaml"/>
             </ResourceDictionary.MergedDictionaries>
-
-            <!-- Heading Styles -->
-            <Style x:Key="H1Style" TargetType="TextBlock">
-                <Setter Property="FontSize" Value="34"/>
-                <Setter Property="FontFamily" Value="Segoe UI"/>
-                <Setter Property="FontWeight" Value="Medium"/>
-            </Style>
-            <Style x:Key="H2Style" TargetType="TextBlock">
-                <Setter Property="FontSize" Value="22"/>
-                <Setter Property="FontFamily" Value="Segoe UI"/>
-                <Setter Property="FontWeight" Value="Medium"/>
-            </Style>
-            <Style x:Key="H3Style" TargetType="TextBlock">
-                <Setter Property="FontSize" Value="22"/>
-                <Setter Property="FontFamily" Value="Segoe UI"/>
-                <Setter Property="FontWeight" Value="Medium"/>
-            </Style>
-            <Style x:Key="H4Style" TargetType="TextBlock">
-                <Setter Property="FontSize" Value="20"/>
-                <Setter Property="FontFamily" Value="Segoe UI"/>
-                <Setter Property="FontWeight" Value="Normal"/>
-            </Style>
-
-            <!-- Paragraph Styles -->
-            <Style x:Key="P1Style" TargetType="TextBlock">
-                <Setter Property="FontSize" Value="14"/>
-                <Setter Property="FontFamily" Value="Segoe UI"/>
-                <Setter Property="FontWeight" Value="Normal"/>
-            </Style>
-            <Style x:Key="P2Style" TargetType="TextBlock">
-                <Setter Property="FontSize" Value="18"/>
-                <Setter Property="FontFamily" Value="Segoe UI"/>
-                <Setter Property="FontWeight" Value="Normal"/>
-            </Style>
-
-            <!-- Error Style -->
-            <Style x:Key="E1Style" TargetType="TextBlock">
-                <Setter Property="FontSize" Value="34"/>
-                <Setter Property="FontFamily" Value="Segoe UI"/>
-                <Setter Property="FontWeight" Value="Medium"/>
-                <Setter Property="Foreground" Value="#d70000"/>
-            </Style>
-
-            <!-- Primary Button Style -->
-            <Style x:Key="PrimaryButtonStyle" TargetType="Button">
-                <Setter Property="FontSize" Value="20"/>
-                <Setter Property="FontFamily" Value="Segoe UI"/>
-                <Setter Property="FontWeight" Value="SemiBold"/>
-                <Setter Property="HorizontalAlignment" Value="Left"/>
-                <Setter Property="HorizontalContentAlignment" Value="Center"/>
-                <Setter Property="Background" Value="#0078d7"/>
-                <Setter Property="Foreground" Value="AntiqueWhite"/>
-                <Setter Property="CornerRadius" Value="4"/>
-            </Style>
-
         </ResourceDictionary>
     </Application.Resources>
 </Application>

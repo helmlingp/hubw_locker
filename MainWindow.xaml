@@ -12,7 +12,7 @@
     xmlns:animatedvisuals="using:hubw_locker.AnimatedVisuals"
     mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="800"
     IsAlwaysOnTop="True" IsMinimizable="False" IsMaximizable="True" IsResizable="False"
-    MinWidth="1200" MinHeight="800" Height="800" Width="1200"
+    MinWidth="800" MinHeight="620" Height="640" Width="800"
     IsTitleBarVisible="True"
     Title="Device Compliance Locker">
 
@@ -23,25 +23,8 @@
     <Border CornerRadius="8" Background="White">
         <Grid>
 
-            <Grid.RowDefinitions>
-                <RowDefinition Height="100"/>
-                <RowDefinition Height="*"/>
-            </Grid.RowDefinitions>
-
-            <!-- Company Logo (top-left) -->
-            <Image x:Name="CompanyLogo"
-                   Source="ms-appx:///Assets/logo.png"
-                   Width="200"
-                   Margin="30,20,0,0"
-                   HorizontalAlignment="Left"
-                   VerticalAlignment="Center"
-                   Grid.Row="0"
-                   IsHitTestVisible="False"/>
-
-
-            <!-- Content Frame (right side, spans top two rows) -->
-            <Frame x:Name="RootFrame"
-                   Grid.Row="1"/>
+            <!-- Content Frame fills entire window -->
+            <Frame x:Name="RootFrame"/>
 
         </Grid>
     </Border>

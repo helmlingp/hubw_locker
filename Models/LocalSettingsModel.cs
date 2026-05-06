@@ -3,11 +3,13 @@ namespace hubw_locker.Models;
 public class LocalSettingsModel
 {
     public LocalSettingsOptions LocalSettingsOptions { get; set; } = new();
+    public AdminOptions AdminOptions { get; set; } = new();
     public OutOfComplianceOptions OutOfComplianceOptions { get; set; } = new();
     public DeferralLimitOptions DeferralLimitOptions { get; set; } = new();
-    public FreezeOptions FreezeOptions { get; set; } = new();
+    public LockOptions LockOptions { get; set; } = new();
     public OfflineOptions OfflineOptions { get; set; } = new();
     public PolicyOptions PolicyOptions { get; set; } = new();
+    public VpnOptions VpnOptions { get; set; } = new();
 }
 
 public class LocalSettingsOptions
@@ -15,6 +17,17 @@ public class LocalSettingsOptions
     public string LogoFile { get; set; } = "logo.png";
     public string LocalSettingsFile { get; set; } = "LocalSettings.json";
     public string RegistryKey { get; set; } = "HKEY_LOCAL_MACHINE\\SOFTWARE\\hubw_locker";
+}
+
+public class AdminOptions
+{
+    /// <summary>
+    /// SHA-256 hex hash of the admin PIN required to use the --admin tool.
+    /// Generate with: SHA256(UTF-8(pin)) as lowercase hex.
+    /// Use New-TestKeys.ps1 to set this automatically.
+    /// Leave empty to disable PIN protection (not recommended for production).
+    /// </summary>
+    public string PinHash { get; set; } = string.Empty;
 }
 
 public class OutOfComplianceOptions
@@ -34,7 +47,7 @@ public class RemediationTaskConfig
     /// <summary>Display name (used when Label is absent).</summary>
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>Display name from compliance-policy.json workflows. Falls back to Name.</summary>
+    /// <summary>Display name from policy workflows. Falls back to Name.</summary>
     public string Label { get; set; } = string.Empty;
 
     /// <summary>
@@ -55,7 +68,7 @@ public class RemediationTaskConfig
     public string DisplayName => !string.IsNullOrWhiteSpace(Label) ? Label : Name;
 }
 
-public class FreezeOptions
+public class LockOptions
 {
     public string Title { get; set; } = string.Empty;
     public string Subtitle { get; set; } = string.Empty;
@@ -83,14 +96,18 @@ public class OfflineOptions
     public string Subtitle { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public int OfflineMaxDays { get; set; } = 14;
+    public List<RemediationTaskConfig> RemediationTasks { get; set; } = new();
+}
+
+public class VpnOptions
+{
+    public List<VpnClientConfig> Clients { get; set; } = new();
 }
 
 public class PolicyOptions
 {
     /// <summary>
-    /// Base64-encoded DER SubjectPublicKeyInfo for ECDSA-P256 signature verification.
-    /// Generate with: openssl ec -in policy-key.pem -pubout -outform DER | base64 -w0
-    /// Leave empty to reject all signed compliance-policy.json files.
+    /// Reserved for future policy metadata.
     /// </summary>
     public string PublicKey { get; set; } = string.Empty;
 }

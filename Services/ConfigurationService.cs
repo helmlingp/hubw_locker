@@ -8,13 +8,14 @@ namespace hubw_locker.Services;
 public class ConfigurationService
 {
     private static IConfiguration? _configuration;
+    private static IConfiguration? _localSettingsConfiguration;
+    private static string AppDirPath => AppDomain.CurrentDomain.BaseDirectory;
 
     /// <summary>
     /// Builds the layered configuration in priority order (highest last wins):
     ///   1. LocalSettings.json (base defaults, shipped with the app)
-    ///   2. C:\ProgramData\hubw_locker\policy.json (optional LocalSettings-format override pushed by UEM)
-    ///   3. C:\ProgramData\hubw_locker\compliance-policy.json (optional UEM compliance policy with signature verification)
-    ///   4. Environment variables
+    ///   2. compliance_policy.json in the hubw_locker.exe directory (optional per-device OutOfCompliance override)
+    ///   3. Environment variables
     /// </summary>
     public static IConfiguration BuildConfiguration(bool reload = false)
     {
@@ -28,23 +29,15 @@ public class ConfigurationService
         if (baseSettings is not null)
             builder.AddJsonFile(baseSettings, optional: false, reloadOnChange: true);
 
-        // Layer 2: UEM-pushed LocalSettings-format override (same key schema, no signature needed)
-        var overridePath = UemPolicyPath("policy.json");
-        if (File.Exists(overridePath))
+        // Layer 2: compliance_policy.json in current directory — overrides OutOfComplianceOptions
+        var compliancePolicyLocal = FindLocalFile("compliance_policy.json");
+        if (compliancePolicyLocal is not null)
         {
-            builder.AddJsonFile(overridePath, optional: true, reloadOnChange: true);
-            Debug.WriteLine($"ConfigurationService: loading UEM override policy from {overridePath}");
+            builder.AddJsonFile(compliancePolicyLocal, optional: true, reloadOnChange: true);
+            Debug.WriteLine($"ConfigurationService: loading local compliance policy override from {compliancePolicyLocal}");
         }
 
-        // Layer 3: UEM-pushed compliance-policy.json (distinct schema, signature verified, mapped to standard keys)
-        var compliancePolicyPath = UemPolicyPath("compliance-policy.json");
-        if (File.Exists(compliancePolicyPath))
-        {
-            builder.Add(new CompliancePolicyConfigurationSource(compliancePolicyPath));
-            Debug.WriteLine($"ConfigurationService: loading compliance policy from {compliancePolicyPath}");
-        }
-
-        // Layer 4: environment variables (useful for CI / testing)
+        // Layer 3: environment variables (useful for CI / testing)
         builder.AddEnvironmentVariables();
 
         _configuration = builder.Build();
@@ -52,41 +45,40 @@ public class ConfigurationService
     }
 
     /// <summary>
-    /// Returns the standard UEM-writable path: C:\ProgramData\hubw_locker\{fileName}.
-    /// UEM Custom Profiles should deliver files to this directory.
+    /// Builds configuration from LocalSettings.json only (no policy override layers).
+    /// Prefer this when UI text must come strictly from the LocalSettings LockOptions section.
+    /// Uses the file next to hubw_locker.exe.
     /// </summary>
-    public static string UemPolicyPath(string fileName) =>
-        Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
-            "hubw_locker",
-            fileName);
+    public static IConfiguration BuildLocalSettingsOnlyConfiguration(bool reload = false)
+    {
+        if (!reload && _localSettingsConfiguration is not null)
+            return _localSettingsConfiguration;
+
+        var builder = new ConfigurationBuilder();
+
+        var appDirPath = Path.Combine(AppDirPath, "LocalSettings.json");
+        builder.AddJsonFile(appDirPath, optional: false, reloadOnChange: true);
+
+        _localSettingsConfiguration = builder.Build();
+        return _localSettingsConfiguration;
+    }
+
+    /// <summary>
+    /// Returns the path to <paramref name="fileName"/> if it exists in the application base
+    /// directory (the hubw_locker.exe folder). Returns null if not found.
+    /// </summary>
+    private static string? FindLocalFile(string fileName)
+    {
+        var appDirPath = Path.Combine(AppDirPath, fileName);
+        if (File.Exists(appDirPath))
+            return appDirPath;
+
+        return null;
+    }
 
     private static string? EnsureSettingsFileExists(string settingsFileName)
     {
-        var currentDir = Directory.GetCurrentDirectory();
-        var appDir = AppDomain.CurrentDomain.BaseDirectory;
-
-        var currentDirPath = Path.Combine(currentDir, settingsFileName);
-        var appDirPath = Path.Combine(appDir, settingsFileName);
-
-        if (!File.Exists(currentDirPath) && File.Exists(appDirPath))
-        {
-            try
-            {
-                File.Copy(appDirPath, currentDirPath, overwrite: false);
-                Debug.WriteLine($"ConfigurationService: exported {settingsFileName} to {currentDirPath}");
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"ConfigurationService: failed to export {settingsFileName} — {ex.Message}");
-            }
-        }
-
-        if (File.Exists(currentDirPath))
-        {
-            Debug.WriteLine($"ConfigurationService: loading {settingsFileName} from {currentDirPath}");
-            return currentDirPath;
-        }
+        var appDirPath = Path.Combine(AppDirPath, settingsFileName);
 
         if (File.Exists(appDirPath))
         {

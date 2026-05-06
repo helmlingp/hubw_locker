@@ -5,7 +5,7 @@ using Microsoft.UI.Xaml;
 
 namespace hubw_locker.ViewModels
 {
-    public partial class FreezeViewModel : ObservableObject
+    public partial class LockViewModel : ObservableObject
     {
         public string Title { get; }
         public string Subtitle { get; }
@@ -16,20 +16,20 @@ namespace hubw_locker.ViewModels
         public string DeviceCode { get; }
 
         [ObservableProperty]
-        private partial string UnlockCodeErrorMessage { get; set; }
+        public partial string UnlockCodeErrorMessage { get; set; }
 
         [ObservableProperty]
-        private partial string TimeRemaining { get; set; }
+        public partial string TimeRemaining { get; set; }
 
         private readonly DispatcherTimer _countdownTimer;
 
-        public FreezeViewModel()
+        public LockViewModel()
         {
-            IConfiguration config = ConfigurationService.BuildConfiguration();
-            Title = config["FreezeOptions:Title"] ?? "Device Frozen";
-            Subtitle = config["FreezeOptions:Subtitle"] ?? string.Empty;
-            Description = config["FreezeOptions:Description"] ?? string.Empty;
-            UnlockButtonText = config["FreezeOptions:UnlockButtonText"] ?? "Unlock";
+            IConfiguration config = ConfigurationService.BuildLocalSettingsOnlyConfiguration(reload: true);
+            Title = config["LockOptions:Title"] ?? "Device Locked";
+            Subtitle = config["LockOptions:Subtitle"] ?? string.Empty;
+            Description = config["LockOptions:Description"] ?? string.Empty;
+            UnlockButtonText = config["LockOptions:UnlockButtonText"] ?? "Unlock";
 
             DeviceCode = DeviceSeedService.GetDeviceSerial();
 
@@ -60,7 +60,7 @@ namespace hubw_locker.ViewModels
 
             Debug.WriteLine("Valid unlock code entered.");
             _countdownTimer.Stop();
-            FreezeModeService.DisableFreezeMode();
+            LockModeService.DisableLockMode();
             Application.Current.Exit();
         }
 

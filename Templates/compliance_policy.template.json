@@ -1,0 +1,21 @@
+{
+  "OutOfComplianceOptions": {
+    "Title": "Out of Compliance",
+    "Subtitle": "Your device is non-compliant. Please remediate the issues to regain full functionality.",
+    "Description": "You may defer the remediation for up to {DeferMaxDays} days.\nIf you choose to defer, please make sure to remediate the issues before the deferral period expires.\nYou have deferred {Deferred} times and have {DeferDaysLeft} day(s) left.",
+    "DeferButtonText": "Defer",
+    "RemediateButtonText": "Remediate",
+    "DeferDays": [1, 3, 5],
+    "DeferMaxDays": 7,
+    "RemediationTasks": [
+      {
+        "Label": "Run Windows Update",
+        "Action": "RunWindowsUpdate"
+      },
+      {
+        "Label": "Open Intelligent Hub",
+        "Action": "OpenHubW"
+      }
+    ]
+  }
+}

@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Globalization;
-using Microsoft.Win32;
 
 namespace hubw_locker.Services;
 
@@ -16,49 +15,33 @@ public static class AirWatchService
     /// </summary>
     public static DateTime? GetLastSyncTime()
     {
-        try
+        var raw = RegistryService.ReadRawValue(AirWatchRegPath, LastSyncTimeValue);
+        if (raw is null)
         {
-            using var hklm = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
-            using var key = hklm.OpenSubKey(AirWatchRegPath);
-            if (key is null)
-            {
-                Debug.WriteLine("AirWatchService: registry key not found.");
-                return null;
-            }
-
-            var raw = key.GetValue(LastSyncTimeValue);
-            if (raw is null)
-            {
-                Debug.WriteLine("AirWatchService: LastSyncTime value not found.");
-                return null;
-            }
-
-            // String value — try ISO 8601 first
-            if (raw is string str)
-            {
-                if (DateTime.TryParse(str, null, DateTimeStyles.RoundtripKind, out var parsed))
-                    return parsed.ToUniversalTime();
-
-                // Some agents write a locale-formatted string
-                if (DateTime.TryParse(str, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var parsed2))
-                    return parsed2.ToUniversalTime();
-            }
-
-            // DWORD/QWORD value — treat as Windows FILETIME (100-nanosecond intervals since 1601-01-01)
-            if (raw is long filetime)
-                return DateTime.FromFileTimeUtc(filetime);
-
-            if (raw is int dword)
-                return DateTime.FromFileTimeUtc((long)dword);
-
-            Debug.WriteLine($"AirWatchService: unrecognised LastSyncTime format: {raw}");
+            Debug.WriteLine("AirWatchService: LastSyncTime not found in registry.");
             return null;
         }
-        catch (Exception ex)
+
+        // String value — try ISO 8601 first
+        if (raw is string str)
         {
-            Debug.WriteLine($"AirWatchService: error reading LastSyncTime — {ex.Message}");
-            return null;
+            if (DateTime.TryParse(str, null, DateTimeStyles.RoundtripKind, out var parsed))
+                return parsed.ToUniversalTime();
+
+            // Some agents write a locale-formatted string
+            if (DateTime.TryParse(str, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var parsed2))
+                return parsed2.ToUniversalTime();
         }
+
+        // DWORD/QWORD value — treat as Windows FILETIME (100-nanosecond intervals since 1601-01-01)
+        if (raw is long filetime)
+            return DateTime.FromFileTimeUtc(filetime);
+
+        if (raw is int dword)
+            return DateTime.FromFileTimeUtc((long)dword);
+
+        Debug.WriteLine($"AirWatchService: unrecognised LastSyncTime format: {raw}");
+        return null;
     }
 
     /// <summary>

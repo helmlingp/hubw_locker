@@ -1,7 +1,7 @@
 using System.Diagnostics;
+using System.Management;
 using System.Security.Cryptography;
 using System.Text;
-using Microsoft.Win32;
 
 namespace hubw_locker.Services;
 
@@ -15,17 +15,12 @@ namespace hubw_locker.Services;
 /// share the same master secret. The admin tool performs the same derivation:
 ///   hubw_locker.exe --admin &lt;serial&gt;
 ///
-/// Serial lookup order:
-///   1. HKLM\SOFTWARE\AirWatchMDM\AppDeploymentAgent\Status\DeviceSerialNumber
-///   2. HKLM\HARDWARE\DESCRIPTION\System\BIOS\BaseBoardSerialNumber
-///   3. HKLM\HARDWARE\DESCRIPTION\System\BIOS\BIOSSerialNumber
-///   4. Environment.MachineName
+/// Serial source: Win32_BIOS.SerialNumber (equivalent to PowerShell:
+///   (Get-CimInstance -ClassName Win32_BIOS).SerialNumber)
+/// Fallback: Environment.MachineName
 /// </summary>
 public static class DeviceSeedService
 {
-    private const string AirWatchStatusPath = @"SOFTWARE\AirWatchMDM\AppDeploymentAgent\Status";
-    private const string BiosPath = @"HARDWARE\DESCRIPTION\System\BIOS";
-
     /// <summary>Derives a Base64 seed from master secret + device serial.</summary>
     public static string Derive(byte[] masterSecret, string deviceSerial)
     {
@@ -34,25 +29,30 @@ public static class DeviceSeedService
         return Convert.ToBase64String(seedBytes);
     }
 
-    /// <summary>Returns the device serial, used as both the display code and the HMAC input.</summary>
+    /// <summary>
+    /// Returns the BIOS serial number via Win32_BIOS WMI class.
+    /// Equivalent to: (Get-CimInstance -ClassName Win32_BIOS).SerialNumber
+    /// Falls back to Environment.MachineName if unavailable.
+    /// </summary>
     public static string GetDeviceSerial()
     {
-        var serial = ReadReg(AirWatchStatusPath, "DeviceSerialNumber");
-        if (!string.IsNullOrWhiteSpace(serial))
+        try
         {
-            Debug.WriteLine($"DeviceSeedService: serial from AirWatch registry: {serial}");
-            return serial.Trim();
+            using var searcher = new ManagementObjectSearcher("SELECT SerialNumber FROM Win32_BIOS");
+            using var results = searcher.Get();
+            foreach (ManagementObject obj in results)
+            {
+                var serial = obj["SerialNumber"]?.ToString()?.Trim();
+                if (IsValidSerial(serial))
+                {
+                    Debug.WriteLine($"DeviceSeedService: serial from Win32_BIOS: {serial}");
+                    return serial!;
+                }
+            }
         }
-
-        serial = ReadReg(BiosPath, "BaseBoardSerialNumber")
-              ?? ReadReg(BiosPath, "BIOSSerialNumber");
-
-        if (!string.IsNullOrWhiteSpace(serial) &&
-            !serial.Equals("To be filled by O.E.M.", StringComparison.OrdinalIgnoreCase) &&
-            !serial.Equals("Default string", StringComparison.OrdinalIgnoreCase))
+        catch (Exception ex)
         {
-            Debug.WriteLine($"DeviceSeedService: serial from BIOS registry: {serial}");
-            return serial.Trim();
+            Debug.WriteLine($"DeviceSeedService: WMI query failed: {ex.Message}");
         }
 
         var name = Environment.MachineName;
@@ -60,22 +60,14 @@ public static class DeviceSeedService
         return name;
     }
 
+    private static bool IsValidSerial(string? serial) =>
+        !string.IsNullOrWhiteSpace(serial) &&
+        !serial.Equals("To be filled by O.E.M.", StringComparison.OrdinalIgnoreCase) &&
+        !serial.Equals("Default string", StringComparison.OrdinalIgnoreCase) &&
+        !serial.Equals("None", StringComparison.OrdinalIgnoreCase) &&
+        !serial.Replace("-", "").Equals("FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Convenience: loads master secret and derives the seed for this device.</summary>
     public static string GetDeviceSeed() =>
         Derive(MasterSecretService.Load(), GetDeviceSerial());
-
-    private static string? ReadReg(string subKey, string valueName)
-    {
-        try
-        {
-            using var hklm = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
-            using var key = hklm.OpenSubKey(subKey);
-            return key?.GetValue(valueName) as string;
-        }
-        catch (Exception ex)
-        {
-            Debug.WriteLine($"DeviceSeedService: registry read error ({subKey}\\{valueName}) — {ex.Message}");
-            return null;
-        }
-    }
 }

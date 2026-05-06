@@ -1,60 +1,100 @@
-{
+﻿{
   "LocalSettingsOptions": {
     "LogoFile": "logo.png",
     "RegistryKey": "HKEY_LOCAL_MACHINE\\Software\\MyApp"
+  },
+  "AdminOptions": {
+    "PinHash": "017ae987199a49a101758e9e4c69421ea66ad828511e1f76b14c17428f206878"
   },
   "PolicyOptions": {
     "PublicKey": ""
   },
   "OutOfComplianceOptions": {
     "Title": "Out of Compliance",
-    "Subtitle": "You have deferred {Deferred} times and have {DeferDaysLeft} day(s) left.\nYou may defer the remediation for up to {DeferMaxDays} days.",
-    "Description": "Please remediate the issues to regain full functionality. ",
+    "Subtitle": "Your device is non-compliant. Please remediate the issues to regain full functionality.",
+    "Description": "You may defer the remediation for up to {DeferMaxDays} days.\nIf you choose to defer, please make sure to remediate the issues before the deferral period expires.\nYou have deferred {Deferred} times and have {DeferDaysLeft} day(s) left.",
     "DeferButtonText": "Defer",
     "RemediateButtonText": "Remediate",
     "DeferDays": [1, 3, 5],
     "DeferMaxDays": 7,
     "RemediationTasks": [
       {
-        "Label": "Check network connectivity",
-        "Action": "RunExecutable",
-        "Executable": "ping",
-        "Argument": "localhost",
-        "Confirm": ""
+        "Label": "Run Windows Update",
+        "Action": "RunWindowsUpdate"
       },
       {
-        "Label": "Validate compliance policy",
-        "Action": "RunPowerShell",
-        "Argument": "C:\\ProgramData\\GenCorp\\Compliance\\ValidateCompliance.ps1",
-        "Confirm": "Run the compliance validation script?"
+        "Label": "Open Intelligent Hub",
+        "Action": "OpenHubW"
       },
       {
-        "Label": "Apply required remediation",
-        "Action": "RunPowerShell",
-        "Argument": "C:\\ProgramData\\GenCorp\\Compliance\\Remediate.ps1",
-        "Confirm": "Run the signed remediation script?"
+        "Label": "Open Omnissa",
+        "Action": "OpenUrl",
+        "Argument": "https://www.omnissa.com"
       }
     ]
   },
   "DeferralLimitOptions": {
     "Title": "Out of Compliance",
-    "Subtitle": "You are past the maximum deferral date of {deferExpired}.\n\nYou must update your device immediately.",
+    "Subtitle": "You are past the maximum deferral date of {deferExpired}.",
     "Description": "You must update your device immediately"
   },
-  "FreezeOptions": {
-    "Title": "Lockdown",
-    "Subtitle": "Device Lockdown Mode Enabled",
-    "Description": "Your device is currently in lockdown mode. Please contact your administrator for more information.",
+  "LockOptions": {
+    "Title": "Device Lockdown Mode Enabled",
+    "Subtitle": "Your device is currently in lockdown mode",
+    "Description": "Please contact your Service Desk for more information.",
     "CertFriendlyName": "hubw_locker_compliance",
     "UnlockSeed": "7OMGS801VGjCMJNuscReWE5i",
     "UnlockButtonText": "Unlock"
   },
   "OfflineOptions": {
     "Title": "Offline",
-    "Subtitle": "Your device is currently offline.",
-    "Description": "Please connect to the internet and disconnect any VPNs to continue using your device.",
+    "Subtitle": "Your device has not connected to corporate systems for {OfflineMaxDays} day(s).",
+    "Description": "Please disconnect any VPNs and connect to the internet to continue using your device.",
     "OfflineMaxDays": 7,
     "OfflineButtonText": "Remediate",
-    "DisconnectVpnButtonText": "Disconnect VPN"
+    "DisconnectVpnButtonText": "Disconnect VPN",
+    "RemediationTasks": [
+      {
+        "Label": "Disconnect VPN",
+        "Action": "DisconnectVPN"
+      },
+      {
+        "Label": "Test network connectivity",
+        "Action": "TestNetwork",
+        "Argument": "omnissa.com,microsoft.com,ds1831.awmdm.com"
+      },
+      {
+        "Label": "Restart device",
+        "Action": "RestartDevice",
+        "Confirm": "This will restart your device in 30 seconds. Are you sure?"
+      }
+    ]
+  },
+  "VpnOptions": {
+    "Clients": [
+      {
+        "Name": "Cisco AnyConnect",
+        "ExecutableCandidates": [
+          "C:\\Program Files (x86)\\Cisco\\Cisco AnyConnect Secure Mobility Client\\vpncli.exe",
+          "C:\\Program Files\\Cisco\\Cisco AnyConnect Secure Mobility Client\\vpncli.exe",
+          "vpncli.exe"
+        ],
+        "DisconnectArgument": "disconnect",
+        "ProcessNames": [ "vpnui", "vpncli", "vpnagent", "acvpnagent" ],
+        "ServiceNames": [ "vpnagent", "acvpnagent" ]
+      },
+      {
+        "Name": "PaloAlto Global Protect",
+        "ExecutableCandidates": [
+          "C:\\Program Files\\Palo Alto Networks\\GlobalProtect\\PanGPA.exe",
+          "C:\\Program Files\\Palo Alto Networks\\GlobalProtect\\GlobalProtect.exe",
+          "PanGPA.exe",
+          "GlobalProtect.exe"
+        ],
+        "DisconnectArgument": "disconnect",
+        "ProcessNames": [ "PanGPA", "PanGPS", "GlobalProtect", "PanGpHip" ],
+        "ServiceNames": [ "PanGPS" ]
+      }
+    ]
   }
 }

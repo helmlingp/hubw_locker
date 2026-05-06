@@ -1,24 +1,63 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Globalization;
-using System.ServiceProcess;
+using System.Text.RegularExpressions;
 using hubw_locker.Models;
 using hubw_locker.Services;
 using Microsoft.Extensions.Configuration;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 
 namespace hubw_locker.ViewModels
 {
     public partial class RemediationTask : ObservableObject
     {
+        private readonly DispatcherQueue? _dispatcher = DispatcherQueue.GetForCurrentThread();
+
         public string DisplayName { get; }
         public string Action { get; }
         public string Executable { get; }
         public string Argument { get; }
-        public string Confirm { get; }
 
-        [ObservableProperty]
-        private string status = "Pending";
+        private string _status = "Pending";
+        public string Status
+        {
+            get => _status;
+            set
+            {
+                if (_status == value) return;
+                void Apply()
+                {
+                    _status = value;
+                    OnPropertyChanged(nameof(Status));
+                    OnPropertyChanged(nameof(StatusIcon));
+                    OnPropertyChanged(nameof(StatusColor));
+                }
+
+                if (_dispatcher is not null && !_dispatcher.HasThreadAccess)
+                    _dispatcher.TryEnqueue(Apply);
+                else
+                    Apply();
+            }
+        }
+
+        public string StatusIcon => Status switch
+        {
+            "Pending"              => "○",
+            _ when RemediationTaskStatus.IsRunning(Status)       => "◌",
+            _ when RemediationTaskStatus.IsCompletedLike(Status) => "✓",
+            _ when RemediationTaskStatus.IsFailedLike(Status)    => "✗",
+            _ when RemediationTaskStatus.IsSkipped(Status)       => "—",
+            _                      => "○",
+        };
+
+        public string StatusColor => Status switch
+        {
+            _ when RemediationTaskStatus.IsCompletedLike(Status) => "#2e7d32",
+            _ when RemediationTaskStatus.IsRunning(Status)       => "#1565c0",
+            _ when RemediationTaskStatus.IsFailedLike(Status)    => "#d70000",
+            _                      => "#888888",
+        };
 
         public RemediationTask(RemediationTaskConfig config)
         {
@@ -26,7 +65,6 @@ namespace hubw_locker.ViewModels
             Action = config.Action;
             Executable = config.Executable;
             Argument = config.Argument;
-            Confirm = config.Confirm;
         }
     }
 
@@ -34,11 +72,8 @@ namespace hubw_locker.ViewModels
     {
         private const string DeferStartDateValueName = "DeferStartDate";
         private const string Deferred = "NumberTimesDeferred";
-        private readonly RegistryService registryService = new();
-        private static readonly IConfiguration config = ConfigurationService.BuildConfiguration();
-        public static string RegKeyPath =
-            (config["LocalSettingsOptions:RegistryKey"] ?? "HKEY_LOCAL_MACHINE\\SOFTWARE\\hubw_locker")
-            .Replace("HKEY_LOCAL_MACHINE\\", "", StringComparison.OrdinalIgnoreCase);
+        // RegKeyPath kept as a forwarding alias so any remaining call-sites compile unchanged.
+        public static string RegKeyPath => RegistryService.AppKeyPath;
 
         private readonly int deferMaxDays;
         private readonly string deferMaxDaysText;
@@ -50,16 +85,22 @@ namespace hubw_locker.ViewModels
         public Visibility DeferButtonVisibility { get; }
         public Visibility RemediateButtonVisibility { get; }
 
-        public ObservableCollection<RemediationTask> RemediationTasks { get; } = new();
+        [ObservableProperty]
+        public partial Visibility CloseButtonVisibility { get; set; }
 
-        /// <summary>
-        /// Wired up by the View code-behind. Called before each workflow action that has a
-        /// non-empty Confirm message. Returns true if the user confirmed, false to skip the task.
-        /// </summary>
-        public Func<string, Task<bool>>? ConfirmAsync { get; set; }
+        [ObservableProperty]
+        public partial Visibility RemediateButtonDynamicVisibility { get; set; }
+
+        [ObservableProperty]
+        public partial int TasksCompleted { get; set; }
+
+        public int TasksTotal => RemediationTasks.Count;
+
+        public ObservableCollection<RemediationTask> RemediationTasks { get; } = new();
 
         public OutOfComplianceViewModel()
         {
+            IConfiguration config = ConfigurationService.BuildConfiguration(reload: true);
             deferMaxDays = config.GetValue("OutOfComplianceOptions:DeferMaxDays", 7);
             deferMaxDaysText = deferMaxDays.ToString(CultureInfo.InvariantCulture);
             var today = DateTime.UtcNow.Date;
@@ -67,23 +108,21 @@ namespace hubw_locker.ViewModels
 
             if (deferExpired)
             {
+                var deferredCount = RegistryService.ReadValue(RegistryService.AppKeyPath, Deferred);
+                var daysLeftToDefer = GetDaysLeftToDefer();
                 Title = config["DeferralLimitOptions:Title"] ?? (config["OutOfComplianceOptions:Title"] ?? "Out of Compliance");
-                var rawSubtitle = config["DeferralLimitOptions:Subtitle"] ?? string.Empty;
-                Subtitle = rawSubtitle.Replace("{deferExpired}", GetDeferEndDateText(), StringComparison.Ordinal);
-                Description = config["DeferralLimitOptions:Description"] ?? string.Empty;
+                Subtitle = ApplyDeferTemplateTokens(config["DeferralLimitOptions:Subtitle"], deferMaxDaysText, deferredCount, daysLeftToDefer);
+                Description = ApplyDeferTemplateTokens(config["DeferralLimitOptions:Description"], deferMaxDaysText, deferredCount, daysLeftToDefer);
                 DeferButtonVisibility = Visibility.Collapsed;
                 RemediateButtonVisibility = Visibility.Visible;
             }
             else
             {
-                var deferredCount = registryService.GetRegistryKey(Deferred);
+                var deferredCount = RegistryService.ReadValue(RegistryService.AppKeyPath, Deferred);
                 var daysLeftToDefer = GetDaysLeftToDefer();
                 Title = config["OutOfComplianceOptions:Title"] ?? "Out of Compliance";
-                Subtitle = (config["OutOfComplianceOptions:Subtitle"] ?? string.Empty)
-                    .Replace("{DeferMaxDays}", deferMaxDaysText, StringComparison.Ordinal)
-                    .Replace("{Deferred}", deferredCount ?? "0", StringComparison.Ordinal)
-                    .Replace("{DeferDaysLeft}", daysLeftToDefer, StringComparison.Ordinal);
-                Description = config["OutOfComplianceOptions:Description"] ?? string.Empty;
+                Subtitle = ApplyDeferTemplateTokens(config["OutOfComplianceOptions:Subtitle"], deferMaxDaysText, deferredCount, daysLeftToDefer);
+                Description = ApplyDeferTemplateTokens(config["OutOfComplianceOptions:Description"], deferMaxDaysText, deferredCount, daysLeftToDefer);
                 DeferButtonVisibility = Visibility.Visible;
                 RemediateButtonVisibility = Visibility.Visible;
             }
@@ -102,16 +141,25 @@ namespace hubw_locker.ViewModels
                 foreach (var task in tasks)
                     RemediationTasks.Add(new RemediationTask(task));
             }
+
+            CloseButtonVisibility = Visibility.Collapsed;
+            RemediateButtonDynamicVisibility = Visibility.Visible;
+        }
+
+        [RelayCommand]
+        private void CloseAction()
+        {
+            Application.Current.Exit();
         }
 
         [RelayCommand]
         private void DeferAction()
         {
             var today = DateTime.UtcNow.Date;
-            registryService.SetRegistryKey(DeferStartDateValueName, today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-            var deferredCount = registryService.GetRegistryKey(Deferred);
-            var count = int.TryParse(deferredCount, out var c) ? c + 1 : 1;
-            registryService.SetRegistryKey(Deferred, count.ToString(CultureInfo.InvariantCulture));
+            RegistryService.WriteValue(DeferStartDateValueName, today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            var deferredCount = RegistryService.ReadValue(RegistryService.AppKeyPath, Deferred);
+            var count = int.TryParse(deferredCount, out var d) ? d + 1 : 1;
+            RegistryService.WriteValue(Deferred, count.ToString(CultureInfo.InvariantCulture));
             ScheduledTaskService.EnsureDailyLaunchTask();
             Debug.WriteLine($"DeferStartDate set to {today:yyyy-MM-dd}.");
             Application.Current.Exit();
@@ -120,116 +168,16 @@ namespace hubw_locker.ViewModels
         [RelayCommand]
         private async Task RemediateAction()
         {
-            for (var i = 0; i < RemediationTasks.Count; i++)
+            var allDone = await RemediationWorkflowService.RunAsync(
+                RemediationTasks,
+                completed => TasksCompleted = completed,
+                logPrefix: "Remediation");
+
+            if (allDone)
             {
-                var task = RemediationTasks[i];
-                if (task.Status == "Completed")
-                    continue;
-
-                // Confirm before executing if a prompt is configured
-                if (!string.IsNullOrWhiteSpace(task.Confirm) && ConfirmAsync is not null)
-                {
-                    var confirmed = await ConfirmAsync(task.Confirm);
-                    if (!confirmed)
-                    {
-                        task.Status = "Skipped";
-                        continue;
-                    }
-                }
-
-                task.Status = "Running...";
-
-                try
-                {
-                    await DispatchWorkflowAction(task);
-                }
-                catch (Exception ex)
-                {
-                    task.Status = $"Error: {ex.Message}";
-                    Debug.WriteLine($"Remediation task '{task.DisplayName}' failed: {ex}");
-                }
-
-                Debug.WriteLine($"Remediation task '{task.DisplayName}': {task.Status} ({i + 1}/{RemediationTasks.Count})");
+                RemediateButtonDynamicVisibility = Visibility.Collapsed;
+                CloseButtonVisibility = Visibility.Visible;
             }
-        }
-
-        private async Task DispatchWorkflowAction(RemediationTask task)
-        {
-            switch (task.Action.ToUpperInvariant())
-            {
-                case "HUBSYNC":
-                    await RunProcessAsync("powershell.exe",
-                        "-NoProfile -ExecutionPolicy Bypass -Command " +
-                        "\"& 'C:\\Program Files (x86)\\Airwatch\\Agent\\HubInstaller.exe' /SyncDevice\"",
-                        task);
-                    break;
-
-                case "RESTARTSERVICE":
-                    await RestartServiceAsync(task.Argument, task);
-                    break;
-
-                case "RUNPOWERSHELL":
-                    await RunProcessAsync("powershell.exe",
-                        $"-NoProfile -ExecutionPolicy Bypass -File \"{task.Argument}\"",
-                        task);
-                    break;
-
-                case "OPENURL":
-                    Process.Start(new ProcessStartInfo(task.Argument) { UseShellExecute = true });
-                    task.Status = "Opened";
-                    break;
-
-                default:
-                    // Legacy: Executable + Argument
-                    if (!string.IsNullOrWhiteSpace(task.Executable))
-                        await RunProcessAsync(task.Executable, task.Argument, task);
-                    else
-                        task.Status = "Skipped (no action)";
-                    break;
-            }
-        }
-
-        private static async Task RunProcessAsync(string fileName, string arguments, RemediationTask task)
-        {
-            var psi = new ProcessStartInfo
-            {
-                FileName = fileName,
-                Arguments = arguments,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-            };
-            var process = Process.Start(psi);
-            if (process is null)
-            {
-                task.Status = "Failed (could not start)";
-                return;
-            }
-            await process.WaitForExitAsync();
-            task.Status = process.ExitCode == 0 ? "Completed" : $"Failed (exit {process.ExitCode})";
-        }
-
-        private static async Task RestartServiceAsync(string serviceName, RemediationTask task)
-        {
-            await Task.Run(() =>
-            {
-                try
-                {
-                    using var sc = new ServiceController(serviceName);
-                    if (sc.Status != ServiceControllerStatus.Stopped)
-                    {
-                        sc.Stop();
-                        sc.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(30));
-                    }
-                    sc.Start();
-                    sc.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(30));
-                    task.Status = "Completed";
-                }
-                catch (Exception ex)
-                {
-                    task.Status = $"Failed: {ex.Message}";
-                    Debug.WriteLine($"RestartService '{serviceName}' failed: {ex}");
-                }
-            });
         }
 
         private static bool TryParseDate(string? rawDate, out DateTime parsedDate)
@@ -244,7 +192,7 @@ namespace hubw_locker.ViewModels
 
         private bool IsDeferExpired(DateTime todayUtc)
         {
-            var existing = registryService.GetRegistryKey(DeferStartDateValueName);
+            var existing = RegistryService.ReadValue(RegistryService.AppKeyPath, DeferStartDateValueName);
             if (!TryParseDate(existing, out var deferStartDate))
                 return false;
             return todayUtc >= deferStartDate.AddDays(deferMaxDays);
@@ -252,7 +200,7 @@ namespace hubw_locker.ViewModels
 
         private string GetDeferEndDateText()
         {
-            var existing = registryService.GetRegistryKey(DeferStartDateValueName);
+            var existing = RegistryService.ReadValue(RegistryService.AppKeyPath, DeferStartDateValueName);
             if (!TryParseDate(existing, out var parsedDeferStartDate))
                 return string.Empty;
             return parsedDeferStartDate.AddDays(deferMaxDays).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
@@ -261,13 +209,25 @@ namespace hubw_locker.ViewModels
         private string GetDaysLeftToDefer()
         {
             var daysLeft = deferMaxDays;
-            var raw = registryService.GetRegistryKey(DeferStartDateValueName);
+            var raw = RegistryService.ReadValue(RegistryService.AppKeyPath, DeferStartDateValueName);
             if (TryParseDate(raw, out var deferStartDate))
             {
                 var elapsed = (DateTime.UtcNow.Date - deferStartDate.Date).Days;
                 daysLeft = Math.Max(0, deferMaxDays - elapsed);
             }
             return daysLeft.ToString(CultureInfo.InvariantCulture);
+        }
+
+        private static string ApplyDeferTemplateTokens(string? template, string deferMaxDays, string? deferredCount, string deferDaysLeft)
+        {
+            var text = template ?? string.Empty;
+
+            // Accepts {DeferMaxDays}, { defermaxdays }, {DEFERRED}, etc.
+            text = Regex.Replace(text, "\\{\\s*DeferMaxDays\\s*\\}", deferMaxDays, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            text = Regex.Replace(text, "\\{\\s*Deferred\\s*\\}", deferredCount ?? "0", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            text = Regex.Replace(text, "\\{\\s*DeferDaysLeft\\s*\\}", deferDaysLeft, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+            return text;
         }
     }
 }

@@ -21,10 +21,10 @@ namespace hubw_locker
             this.IsShownInSwitchers = false;
             this.ExtendsContentIntoTitleBar = true;
 
-            // Check command line arguments for lock mode or offline mode
+            // Check command line arguments for lock/compliance/offline modes
             var args = Environment.GetCommandLineArgs();
             isLockMode = args.Any(arg => string.Equals(arg, "--lock", StringComparison.OrdinalIgnoreCase));
-            bool isOfflineMode = args.Any(arg => string.Equals(arg, "--offline", StringComparison.OrdinalIgnoreCase));
+            bool isComplianceMode = args.Any(arg => string.Equals(arg, "--compliance", StringComparison.OrdinalIgnoreCase));
             isLockMode = isLockMode || LockModeService.IsLockModeEnabled();
            
             if (isLockMode)
@@ -33,7 +33,11 @@ namespace hubw_locker
                 ConfigureLockWindowMode();
                 RootFrame.Navigate(typeof(hubw_locker.Views.LockPage));
             }
-            else if (isOfflineMode)
+            else if (isComplianceMode)
+            {
+                RootFrame.Navigate(typeof(hubw_locker.Views.OutOfCompliancePage));
+            }
+            else
             {
                 IConfiguration config = ConfigurationService.BuildConfiguration();
                 var offlineMaxDays = config.GetValue("OfflineOptions:OfflineMaxDays", 14);
@@ -44,10 +48,6 @@ namespace hubw_locker
                     return;
                 }
                 RootFrame.Navigate(typeof(hubw_locker.Views.OfflinePage));
-            }
-            else
-            {
-                RootFrame.Navigate(typeof(hubw_locker.Views.OutOfCompliancePage));
             }
         }
 

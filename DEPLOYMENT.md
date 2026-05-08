@@ -26,15 +26,41 @@ Runtime config layers (last wins):
 
 Recommended approach:
 
-1. Deploy app binaries to target path (for example: `C:\Program Files\hubw_locker`).
-2. Deploy policy file(s):
-   - optional `compliance_policy.json` alongside `hubw_locker.exe`
+1. Deploy app binaries to target path (for example: `C:\ProgramData\Airwatch\hubw_locker`).
+2. Deploy policy file(s) as required to override base settings in `LocalSettings.json` (optional):
+   - `compliance_policy.json` alongside `hubw_locker.exe`
 3. Launch as needed with startup arguments:
-   - default: no args
-   - lock mode: `--lock`
-   - offline mode: `--offline`
+   - Offline mode (default): no args
+   - Out-of-compliance mode: `--compliance`
+   - Lock mode: `--lock`
 
 All runtime configuration files should be deployed relative to `hubw_locker.exe`.
+
+## Default Mode
+
+When launched with no mode arguments, `hubw_locker.exe` runs the offline flow.
+
+What it does:
+- Reads `OfflineOptions:OfflineMaxDays` from configuration (default `14` if not set).
+- Ensures/updates the offline interval scheduled task.
+- Checks offline state before showing UI.
+- Exits immediately if the device is not considered offline.
+
+Deployment note:
+- Use default mode for background/recurring enforcement scenarios where the app should only present UI when offline criteria are met.
+
+## Out-of-Compliance Mode
+
+Out-of-compliance mode is now explicit and is triggered with:
+- `hubw_locker.exe --compliance`
+
+What it does:
+- Loads `OutOfComplianceOptions` UI text and remediation tasks.
+- Supports deferral logic/token replacement (`{DeferMaxDays}`, `{Deferred}`, `{DeferDaysLeft}`).
+- Runs configured remediation actions and updates task status/progress.
+
+Deployment note:
+- Use `--compliance` for interactive remediation campaigns where you want to provide a specific set of workflow items to execute for a specific compliance scenario. This can be paired with Workspace ONE UEM compliance policies and executed by a UEM Script in User Context.
 
 ## Lock mode dependencies
 

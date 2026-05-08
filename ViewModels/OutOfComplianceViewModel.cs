@@ -92,6 +92,9 @@ namespace hubw_locker.ViewModels
         public partial Visibility RemediateButtonDynamicVisibility { get; set; }
 
         [ObservableProperty]
+        public partial Visibility DeferButtonDynamicVisibility { get; set; }
+
+        [ObservableProperty]
         public partial int TasksCompleted { get; set; }
 
         public int TasksTotal => RemediationTasks.Count;
@@ -144,6 +147,7 @@ namespace hubw_locker.ViewModels
 
             CloseButtonVisibility = Visibility.Collapsed;
             RemediateButtonDynamicVisibility = Visibility.Visible;
+            DeferButtonDynamicVisibility = DeferButtonVisibility;
         }
 
         [RelayCommand]
@@ -175,6 +179,7 @@ namespace hubw_locker.ViewModels
 
             if (allDone)
             {
+                DeferButtonDynamicVisibility = Visibility.Collapsed;
                 RemediateButtonDynamicVisibility = Visibility.Collapsed;
                 CloseButtonVisibility = Visibility.Visible;
             }

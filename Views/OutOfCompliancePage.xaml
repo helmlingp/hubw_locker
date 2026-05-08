@@ -122,7 +122,7 @@
                     <Button
                         Command="{x:Bind ViewModel.DeferActionCommand}"
                         Content="{x:Bind ViewModel.DeferButtonText, Mode=OneWay}"
-                        Visibility="{x:Bind ViewModel.DeferButtonVisibility, Mode=OneWay}"
+                        Visibility="{x:Bind ViewModel.DeferButtonDynamicVisibility, Mode=OneWay}"
                         Style="{StaticResource PrimaryButtonStyle}"
                         Width="150"
                         Height="40"/>

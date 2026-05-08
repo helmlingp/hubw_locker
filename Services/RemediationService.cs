@@ -219,7 +219,7 @@ public static class RemediationService
     private static void OpenHubW(RemediationTask task)
     {
         var path = string.IsNullOrWhiteSpace(task.Argument) ? string.Empty : task.Argument.TrimStart('/');
-        var uri = $"ms-settings:windowsupdate://{path}";
+        var uri = $"ws1winhub://{path}";
         Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
         task.Status = "Opened";
     }

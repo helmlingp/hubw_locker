@@ -17,11 +17,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - CONTRIBUTING
   - DEPLOYMENT
   - CHANGELOG
+- Third-party notices document:
+  - THIRD_PARTY_NOTICES
 - Logo override support from `LocalSettingsOptions:LogoFile` when file exists beside `hubw_locker.exe`.
 - Shared remediation helpers/services:
   - `RemediationWorkflowService`
   - `RemediationTaskStatus`
   - `ProcessService`
+- New explicit out-of-compliance launch argument:
+  - `--compliance`
 
 ### Changed
 - Lock page layout updated:
@@ -35,11 +39,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Out-of-compliance: `{DeferMaxDays}`, `{Deferred}`, `{DeferDaysLeft}`
   - Offline: `{OfflineMaxDays}`
 - Configuration and policy handling simplified to focus on unsigned `compliance_policy.json` and `policy.json` layers.
+- Mode routing updated:
+  - default/no-arg flow now runs offline path
+  - out-of-compliance flow now runs via `--compliance`
+- Offline scheduling behavior updated:
+  - offline interval task now launches with `--offline`
+  - default/offline flow ensures scheduler alignment on launch
+- Out-of-compliance UX behavior updated:
+  - defer button is hidden after remediation tasks complete successfully
+- Documentation expanded with operational guidance:
+  - mode precedence matrix
+  - scheduler behavior details
+  - TOTP flow, requirements, troubleshooting, and certificate lifecycle guidance
+  - security hardening and day-0/day-2 validation checklists
 
 ### Removed
 - Signed `compliance-policy.json` loading path.
 - `PolicySignatureService` active usage.
 - Legacy alternate policy source/model active usage.
+- `--enableofflinemode` command-line path.
 
 ## [0.1.1] - Previous
 

@@ -10,7 +10,11 @@
 - [Configuration](#configuration)
 - [Configuration Examples](#configuration-examples)
 - [Run Modes](#run-modes)
+- [Mode Precedence Matrix](#mode-precedence-matrix)
 - [Mode Functions](#mode-functions)
+- [Operational Notes](#operational-notes)
+- [Schema Compatibility](#schema-compatibility)
+- [Known Limitations](#known-limitations)
 - [Build & Run](#build--run)
 - [Documentation](#documentation)
 
@@ -39,6 +43,21 @@ It is designed to be policy-driven via JSON configuration and UEM/MDM-delivered 
 - Out-of-compliance: `hubw_locker.exe --compliance`
 - Admin unlock helper: `hubw_locker.exe --admin <device-serial>`
 
+## Mode Precedence Matrix
+
+If multiple mode conditions are true, evaluation order is:
+
+1. `--lock` (or persisted lock flag)
+2. `--compliance`
+3. default offline flow
+
+Quick matrix:
+
+- `hubw_locker.exe --lock --compliance` → Lock mode
+- `hubw_locker.exe --compliance` → Out-of-compliance mode
+- `hubw_locker.exe` → Offline mode flow (with offline gating)
+- `hubw_locker.exe --offline` → same effective behavior as default offline flow
+
 ## Mode Functions
 
 ### Offline mode (default)
@@ -46,7 +65,12 @@ It is designed to be policy-driven via JSON configuration and UEM/MDM-delivered 
 - Purpose: handle prolonged device offline state. Should be deployed to devices with this option as it will create a scheduled task that runs every 24 hours.
 - UX: shows offline messaging and remediation tasks from `OfflineOptions`.
 - User actions: run offline remediation workflow (for example VPN disconnect/network checks), then close.
-- Typical trigger: launched with no mode argument (default), and device considered offline by policy settings.
+- Typical trigger: launched with no mode argument (default), and device considered offline if HKLM\SOFTWARE\AIRWATCH\DSM\LastSyncTime > 14 days. This integer is overriden by LockSettings.json OfflineOptions:OfflineMaxDays setting.
+- Scheduler behavior:
+	- creates/updates task `hubw_locker - Offline Interval`
+	- task runs `hubw_locker.exe --offline`
+	- interval is derived from `OfflineOptions:OfflineMaxDays` × 24 hours
+	- if device is not offline at runtime, app exits without showing offline UI
 
 ### Out-of-compliance mode (`--compliance`)
 
@@ -247,6 +271,27 @@ It uses the same key schema as `LocalSettings.json` and typically overrides only
 Use this file when you want to adjust out-of-compliance content/workflows without replacing the full `LocalSettings.json`.
 
 This file can also be deployed to devices using a Custom Profile. See [WS1Profile_Deploy_CompliancePolicy.xml](WS1Profile_Deploy_CompliancePolicy.xml).
+
+## Operational Notes
+
+- Offline scheduler task is continuously aligned to current `OfflineOptions:OfflineMaxDays` on app launch.
+- Lock mode can be entered by arg (`--lock`) or existing persisted lock-state.
+- TOTP unlock is time-window based; maintain accurate endpoint/admin clocks.
+
+## Schema Compatibility
+
+- `LocalSettings.json` and `compliance_policy.json` use the same key schema.
+- `compliance_policy.json` is intended for partial overrides; missing keys fall back to `LocalSettings.json`.
+- Recommended release practice:
+	- start from `Templates/LocalSettings.template.json`
+	- revalidate required keys on each version bump (`AdminOptions`, `LockOptions`, `OfflineOptions`, `OutOfComplianceOptions`)
+
+## Known Limitations
+
+- Offline default path exits immediately when offline criteria are not met (no UI shown).
+- Device serial derivation depends on `Win32_BIOS.SerialNumber` and falls back to machine name.
+- Unlock code validity depends on system time synchronization.
+- Scheduler and service/process remediation actions depend on local Windows policy/permissions.
 
 ## Build & Run
 

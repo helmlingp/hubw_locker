@@ -42,8 +42,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Mode routing updated:
   - default/no-arg flow now runs offline path
   - out-of-compliance flow now runs via `--compliance`
-- Offline scheduling behavior updated:
-  - offline interval task now launches with `--offline`
+- Offline run mode and scheduling behavior updated:
+  - offline interval task now launches with no parameter
   - default/offline flow ensures scheduler alignment on launch
 - Out-of-compliance UX behavior updated:
   - defer button is hidden after remediation tasks complete successfully
@@ -52,6 +52,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - scheduler behavior details
   - TOTP flow, requirements, troubleshooting, and certificate lifecycle guidance
   - security hardening and day-0/day-2 validation checklists
+  - add compliance_policy.json example to deployment guide
+  - update admin PIN hash PowerShell example for broader PowerShell/.NET compatibility
+  - document exact lock-screen identifier requirement for --admin unlock flow
+- Build update
+  - enable reliable single-exe publish with self-extract settings
+  - disable release trimming to prevent published runtime page-load issues
+  - clean minor service usings and add test local settings sample
 
 ### Removed
 - Signed `compliance-policy.json` loading path.

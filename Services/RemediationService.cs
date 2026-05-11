@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Net.NetworkInformation;
 using System.ServiceProcess;
-using hubw_locker.ViewModels;
 
 namespace hubw_locker.Services;
 

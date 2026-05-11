@@ -61,3 +61,6 @@ obj/
 
 # Test key material
 Tests/keys/
+
+# All Claude branches
+.claude/

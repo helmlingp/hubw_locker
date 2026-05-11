@@ -72,8 +72,8 @@ public static class ScheduledTaskService
 
             // Create/update this task each time to ensure interval stays aligned with config.
             CreateTask(
-                taskname: OfflineIntervalTaskName,
-                taskargs: "--offline",
+                taskname: TaskName,
+                taskargs: "",
                 repeatint: (short)cappedRepeatHours,
                 runNow: false);
         }

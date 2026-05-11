@@ -22,6 +22,40 @@ Runtime config layers (last wins):
 2. `compliance_policy.json` in the `hubw_locker.exe` directory (optional override)
 3. environment variables
 
+### Example `compliance_policy.json`
+
+Use `compliance_policy.json` for partial overrides only (you do not need to repeat the full `LocalSettings.json`).
+
+Example:
+
+```json
+{
+   "OutOfComplianceOptions": {
+      "Title": "Out of Compliance",
+      "Subtitle": "Your device is non-compliant. Please remediate the issues to regain full functionality.",
+      "Description": "You may defer the remediation for up to {DeferMaxDays} days.\nIf you choose to defer, please make sure to remediate the issues before the deferral period expires.\nYou have deferred {Deferred} times and have {DeferDaysLeft} day(s) left.",
+      "DeferButtonText": "Defer",
+      "RemediateButtonText": "Remediate",
+      "DeferDays": [1, 3, 5],
+      "DeferMaxDays": 7,
+      "RemediationTasks": [
+         {
+            "Label": "Run Windows Update",
+            "Action": "RunWindowsUpdate"
+         },
+         {
+            "Label": "Open Intelligent Hub",
+            "Action": "OpenHubW"
+         }
+      ]
+   }
+}
+```
+
+Deployment location:
+- Place this file beside `hubw_locker.exe` as `compliance_policy.json`.
+- Any keys omitted from this file continue to use values from `LocalSettings.json`.
+
 ## MDM/UEM deployment
 
 Recommended approach:
@@ -161,17 +195,13 @@ PowerShell reference (manual generation):
 
 ```powershell
 $pin = Read-Host "Enter admin PIN" -AsSecureString
-$bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($pin)
-try {
-      $plain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
-      $hashBytes = [System.Security.Cryptography.SHA256]::HashData([System.Text.Encoding]::UTF8.GetBytes($plain))
-      $pinHash = [Convert]::ToHexString($hashBytes).ToLowerInvariant()
-      $pinHash
-}
-finally {
-      if ($bstr -ne [IntPtr]::Zero) { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
-      $plain = $null
-}
+$plainPin = [System.Runtime.InteropServices.Marshal]::PtrToStringAuto(
+    [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($pin))
+$pinHashBytes = [System.Security.Cryptography.SHA256]::Create().ComputeHash(
+    [System.Text.Encoding]::UTF8.GetBytes($plainPin))
+$pinHash = [System.BitConverter]::ToString($pinHashBytes).Replace('-','').ToLower()
+$plainPin = $null
+$pinHash
 ```
 
 Then write the value into `LocalSettings.json`:
@@ -223,6 +253,8 @@ This is useful for test/lab workflows; for production, run an equivalent control
 ### TOTP flow in admin mode
 
 - Service desk runs `hubw_locker.exe --admin <device-serial>`.
+- The `<device-serial>` value must match the identifier shown on the lock screen exactly (character-for-character).
+- If BIOS serial lookup is unavailable/invalid, the app falls back to machine name; in that case, use the displayed machine name with `--admin` argument.
 - Admin authenticates with PIN (validated against `AdminOptions:PinHash`).
 - Tool derives the same per-device seed and generates the current 6-digit TOTP unlock code.
 - That code is provided to the user on the locked device.
@@ -246,7 +278,7 @@ This is useful for test/lab workflows; for production, run an equivalent control
 Common issues:
 
 - Code always rejected on device:
-   - verify device serial used by admin flow matches endpoint serial
+   - verify the identifier used by admin flow exactly matches the value shown on the lock screen (serial or machine-name fallback)
    - verify cert/fallback seed source is identical between admin and endpoint
    - verify endpoint/admin clocks are synchronized
 - Works on some devices only:

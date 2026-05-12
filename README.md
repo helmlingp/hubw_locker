@@ -56,7 +56,6 @@ Quick matrix:
 - `hubw_locker.exe --lock --compliance` → Lock mode
 - `hubw_locker.exe --compliance` → Out-of-compliance mode
 - `hubw_locker.exe` → Offline mode flow (with offline gating)
-- `hubw_locker.exe --offline` → same effective behavior as default offline flow
 
 ## Mode Functions
 
@@ -68,7 +67,7 @@ Quick matrix:
 - Typical trigger: launched with no mode argument (default), and device considered offline if HKLM\SOFTWARE\AIRWATCH\DSM\LastSyncTime > 14 days. This integer is overriden by LockSettings.json OfflineOptions:OfflineMaxDays setting.
 - Scheduler behavior:
 	- creates/updates task `hubw_locker - Offline Interval`
-	- task runs `hubw_locker.exe --offline`
+	- task runs `hubw_locker.exe`
 	- interval is derived from `OfflineOptions:OfflineMaxDays` × 24 hours
 	- if device is not offline at runtime, app exits without showing offline UI
 

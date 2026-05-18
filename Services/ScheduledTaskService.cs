@@ -37,11 +37,8 @@ public static class ScheduledTaskService
     {
         try
         {
-            if (TaskExists(LockStartupTaskName))
-            {
-                return;
-            }
-
+            // Always create/update to ensure the task definition stays aligned
+            // (for example, switching from per-user to any-user logon trigger).
             CreateLockStartupTask();
         }
         catch (Exception ex)
@@ -187,11 +184,11 @@ public static class ScheduledTaskService
         td.RegistrationInfo.Description = "Launch hubw_locker in lock mode at startup and logon.";
 
         td.Triggers.Add(new BootTrigger());
-        td.Triggers.Add(new LogonTrigger { UserId = currentUser });
+        // No UserId => trigger on logon for any user.
+        td.Triggers.Add(new LogonTrigger());
 
         td.Actions.Add(new ExecAction(filePath, "--lock", null));
 
-        td.Principal.UserId = currentUser;
         td.Principal.LogonType = TaskLogonType.InteractiveToken;
         td.Principal.RunLevel = TaskRunLevel.Highest;
 
@@ -199,9 +196,9 @@ public static class ScheduledTaskService
             path: LockStartupTaskName,
             definition: td,
             createType: TaskCreation.CreateOrUpdate,
-            userId: currentUser,
+            userId: null,
             password: null,
-            logonType: TaskLogonType.InteractiveToken);
+            logonType: TaskLogonType.InteractiveToken).Run();
     }
 
     private static bool TaskExists(string taskname)

@@ -68,6 +68,10 @@ Recommended approach:
    - Out-of-compliance mode: `--compliance`
    - Lock mode: `--lock`
 
+Template launch scripts available in this repository:
+- `Templates/lock_device.ps1` → launches `hubw_locker.exe --lock`
+- `Templates/out_of_compliance.ps1` → writes `compliance_policy.json` example and launches `hubw_locker.exe --compliance`
+
 All runtime configuration files should be deployed relative to `hubw_locker.exe`.
 
 ## Mode precedence and launch matrix
@@ -119,6 +123,7 @@ What it does:
 
 Deployment note:
 - Use `--compliance` for interactive remediation campaigns where you want to provide a specific set of workflow items to execute for a specific compliance scenario. This can be paired with Workspace ONE UEM compliance policies and executed by a UEM Script in User Context.
+- Reference script template: `Templates/out_of_compliance.ps1`.
 
 ## Lock mode dependencies
 
@@ -171,6 +176,7 @@ Rollback guidance:
 
 Admin mode (`--admin`) checks `AdminOptions:PinHash` in `LocalSettings.json`.
 Store SHA-256 lowercase hex hash, not plaintext PIN.
+Admin mode now runs as an in-app GUI flow.
 
 ### How the PIN hash is created
 
@@ -255,8 +261,8 @@ This is useful for test/lab workflows; for production, run an equivalent control
 - Service desk runs `hubw_locker.exe --admin <device-serial>`.
 - The `<device-serial>` value must match the identifier shown on the lock screen exactly (character-for-character).
 - If BIOS serial lookup is unavailable/invalid, the app falls back to machine name; in that case, use the displayed machine name with `--admin` argument.
-- Admin authenticates with PIN (validated against `AdminOptions:PinHash`).
-- Tool derives the same per-device seed and generates the current 6-digit TOTP unlock code.
+- Admin authenticates with PIN in the GUI (validated against `AdminOptions:PinHash`).
+- Tool derives the same per-device seed and generates current/adjacent 6-digit TOTP codes with live validity countdown.
 - That code is provided to the user on the locked device.
 
 ### Admin mode requirements

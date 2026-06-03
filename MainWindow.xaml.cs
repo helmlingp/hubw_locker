@@ -16,16 +16,26 @@ namespace hubw_locker
         {
             this.InitializeComponent();
 
-            // setup the window properties
-            this.CenterOnScreen();
-            this.IsShownInSwitchers = false;
-            this.ExtendsContentIntoTitleBar = true;
-
             // Check command line arguments for lock/compliance/offline modes
             var args = Environment.GetCommandLineArgs();
+            var adminIdx = Array.FindIndex(args, arg => string.Equals(arg, "--admin", StringComparison.OrdinalIgnoreCase));
             isLockMode = args.Any(arg => string.Equals(arg, "--lock", StringComparison.OrdinalIgnoreCase));
             bool isComplianceMode = args.Any(arg => string.Equals(arg, "--compliance", StringComparison.OrdinalIgnoreCase));
             isLockMode = isLockMode || LockModeService.IsLockModeEnabled();
+
+            // setup the window properties
+            this.IsShownInSwitchers = false;
+            this.ExtendsContentIntoTitleBar = true;
+
+            if (adminIdx >= 0)
+            {
+                PositionWindowRightSide();
+                var serial = ParseAdminSerialArg(args, adminIdx);
+                RootFrame.Navigate(typeof(hubw_locker.Views.AdminWindow), serial);
+                return;
+            }
+
+            this.CenterOnScreen();
            
             if (isLockMode)
             {
@@ -69,6 +79,36 @@ namespace hubw_locker
             {
                 args.Cancel = true;
             }
+        }
+
+        private void PositionWindowRightSide()
+        {
+            var displayArea = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary);
+            var workArea = displayArea.WorkArea;
+
+            var width = Math.Max(800, AppWindow.Size.Width);
+            var height = Math.Max(620, AppWindow.Size.Height);
+
+            var x = workArea.X + workArea.Width - width;
+            var y = workArea.Y + Math.Max(0, (workArea.Height - height) / 2);
+
+            AppWindow.MoveAndResize(new Windows.Graphics.RectInt32(x, y, width, height));
+        }
+
+        private static string? ParseAdminSerialArg(string[] args, int adminIdx)
+        {
+            if (adminIdx + 1 >= args.Length)
+            {
+                return null;
+            }
+
+            var nextArg = args[adminIdx + 1];
+            if (nextArg.Equals("--serial", StringComparison.OrdinalIgnoreCase))
+            {
+                return adminIdx + 2 < args.Length ? args[adminIdx + 2] : null;
+            }
+
+            return nextArg.StartsWith("--") ? null : nextArg;
         }
 
     }

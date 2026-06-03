@@ -21,6 +21,28 @@ namespace hubw_locker.Services;
 public static class AdminPinService
 {
     /// <summary>
+    /// Verifies a PIN entered from a GUI flow.
+    /// Returns true if the PIN matches, or if no PinHash is configured.
+    /// </summary>
+    public static bool VerifyPin(string? pin)
+    {
+        IConfiguration config = ConfigurationService.BuildConfiguration();
+        var storedHash = config["AdminOptions:PinHash"]?.Trim().ToLowerInvariant();
+
+        if (string.IsNullOrWhiteSpace(storedHash))
+        {
+            return true;
+        }
+
+        if (string.IsNullOrWhiteSpace(pin))
+        {
+            return false;
+        }
+
+        return Verify(pin, storedHash);
+    }
+
+    /// <summary>
     /// Prompts the admin to enter their PIN (masked). Returns true if correct or
     /// if no PinHash is configured. Returns false after <paramref name="maxAttempts"/>
     /// failed attempts.

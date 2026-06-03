@@ -9,6 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.3.0] - 2026-06-03
+
+### Added
+- GUI admin unlock workflow for `--admin`:
+  - serial number input
+  - admin PIN input
+  - Generate Code action
+  - live countdown refresh for current/next TOTP windows
+- New admin page UX aligned with existing app visual style.
+
+### Changed
+- Admin helper mode (`--admin`) now launches in-app GUI instead of console output.
+- Out-of-compliance trigger script now launches explicitly with `--compliance`.
+- Documentation updated to include script-based launch guidance for lock and out-of-compliance flows.
+
 ## [0.2.0] - 2026-05-06
 
 ### Added

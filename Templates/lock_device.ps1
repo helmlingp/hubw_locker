@@ -1,7 +1,9 @@
-<?xml version="1.0" encoding="utf-8"?>
-<wap-provisioningdoc id="074a1ee4-d6f5-4b82-80d6-3751e405ed6b" name="customprofile">
-  <characteristic type="com.airwatch.winrt.powershellcommand" uuid="b4c5d6e7-f8a9-0b1c-2d3e-4f5a6b7c8d9e">
-    <parm name="PowershellCommand" value='# Path where hubw_locker.exe is installed. Adjust if needed.
+# Description: Run hubw_locker in lock mode
+# Execution Context: User Context with Admin Privileges
+# Execution Architecture: EITHER64OR32BIT
+# Timeout: 30
+
+# Path where hubw_locker.exe is installed. Adjust if needed.
 $installDir = "C:\ProgramData\Airwatch\hubw_locker"
 $exePath    = Join-Path $installDir "hubw_locker.exe"
 
@@ -13,7 +15,3 @@ if (-not (Test-Path $exePath)) {
   Start-Process -FilePath $exePath -ArgumentList "--lock" -WorkingDirectory $installDir
   Write-Output "Launched hubw_locker.exe"
 }
-'/>
-
-  </characteristic>
-</wap-provisioningdoc>

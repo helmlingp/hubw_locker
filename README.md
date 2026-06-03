@@ -12,6 +12,7 @@
 - [Run Modes](#run-modes)
 - [Mode Precedence Matrix](#mode-precedence-matrix)
 - [Mode Functions](#mode-functions)
+- [Scripted Mode Triggers](#scripted-mode-triggers)
 - [Operational Notes](#operational-notes)
 - [Schema Compatibility](#schema-compatibility)
 - [Known Limitations](#known-limitations)
@@ -32,7 +33,7 @@ It is designed to be policy-driven via JSON configuration and UEM/MDM-delivered 
 
 - Config-driven UI content and remediation workflows
 - Shared remediation execution pipeline across modes
-- Device-specific TOTP unlock flow with admin CLI support
+- Device-specific TOTP unlock flow with admin GUI support
 - Optional runtime logo override from executable folder
 - Scheduler integration for lock/offline enforcement tasks
 
@@ -41,7 +42,7 @@ It is designed to be policy-driven via JSON configuration and UEM/MDM-delivered 
 - Default (also configures/updates offline scheduler): `hubw_locker.exe`
 - Lock: `hubw_locker.exe --lock`
 - Out-of-compliance: `hubw_locker.exe --compliance`
-- Admin unlock helper: `hubw_locker.exe --admin <device-serial>`
+- Admin unlock helper (GUI): `hubw_locker.exe --admin <device-serial>`
 
 ## Mode Precedence Matrix
 
@@ -88,9 +89,21 @@ Quick matrix:
 ### Admin helper mode (`--admin <device-serial>`)
 
 - Purpose: service-desk workflow for generating unlock codes for a specific device serial.
-- UX: console-mode utility.
-- User actions: authenticate with admin PIN and provide unlock code to user.
-- Typical trigger: helpdesk/admin execution of `hubw_locker.exe --admin <device-serial>`.
+- UX: in-app GUI page with serial input, admin PIN input, and generated code display.
+- User actions: enter serial/PIN, generate code, and provide unlock code to user.
+- Typical trigger: helpdesk/admin execution of `hubw_locker.exe --admin --serial <device-serial>` (serial pre-fills when provided).
+
+## Scripted Mode Triggers
+
+Template scripts are provided for user-context launch automation:
+
+- `Templates/lock_device.ps1`
+	- launches `hubw_locker.exe --lock`
+- `Templates/out_of_compliance.ps1`
+	- deploys `compliance_policy.json` example
+	- launches `hubw_locker.exe --compliance`
+
+Use these as UEM script templates for lock/out-of-compliance workflows.
 
 ## Project Structure
 

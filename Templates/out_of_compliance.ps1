@@ -1,8 +1,10 @@
-<?xml version="1.0" encoding="utf-8"?>
-<wap-provisioningdoc id="a3f2c1d4-5b6e-7f8a-9b0c-1d2e3f4a5b6c" name="customprofile">
-  <characteristic type="com.airwatch.winrt.powershellcommand" uuid="b4c5d6e7-f8a9-0b1c-2d3e-4f5a6b7c8d9e">
-    <parm name="PowershellCommand" value='# Path where hubw_locker.exe is installed. Adjust if needed.
-$installDir = "C:\Program Files\hubw_locker"
+# Description: Run hubw_locker in out-of-compliance mode
+# Execution Context: User Context with Admin Privileges
+# Execution Architecture: EITHER64OR32BIT
+# Timeout: 30
+
+# Used to create a compliance_policy.json file for testing Out-of-Compliance scenarios without needing to connect to an MDM or edit the registry directly.
+$installDir = "C:\ProgramData\Airwatch\hubw_locker"
 $exePath    = Join-Path $installDir "hubw_locker.exe"
 $policyPath = Join-Path $installDir "compliance_policy.json"
 
@@ -41,10 +43,6 @@ if (-not (Test-Path $exePath)) {
     Write-Error "hubw_locker.exe not found at: $exePath"
     exit 2
 } else {
-  Start-Process -FilePath $exePath -WorkingDirectory $installDir
-  Write-Output "Launched hubw_locker.exe"
+  Start-Process -FilePath $exePath -ArgumentList "--compliance" -WorkingDirectory $installDir
+  Write-Output "Launched hubw_locker.exe --compliance"
 }
-'/>
-
-  </characteristic>
-</wap-provisioningdoc>
